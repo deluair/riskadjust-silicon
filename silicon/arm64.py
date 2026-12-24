@@ -258,6 +258,10 @@ class Asm:
         assert off >= 0 and (off & 3) == 0 and (off // 4) < 4096
         self.emit(0xB9000000 | ((off // 4) << 10) | (_gp_or_sp(rn) << 5) | _gp_or_zr(rt))
 
+    def str_b(self, rt: int, rn: int, off: int = 0) -> None:
+        assert 0 <= off < 4096
+        self.emit(0x39000000 | (off << 10) | (_gp_or_sp(rn) << 5) | _gp_or_zr(rt))
+
     def ldr_x_reg(self, rt: int, rn: int, rm: int, shift3: bool = True) -> None:
         s = 1 if shift3 else 0
         self.emit(0xF8606800 | (_gp(rm) << 16) | (s << 12) | (_gp(rn) << 5) | _gp(rt))
@@ -385,6 +389,9 @@ class Asm:
         self.emit(0x9E630000 | (_gp(rn) << 5) | _vr(vd))
 
     # --- Genuine NEON .2d and .16b Vector Instructions ---
+    def add_2d(self, vd: int, vn: int, vm: int) -> None:
+        self.emit(0x4EE08400 | (_vr(vm) << 16) | (_vr(vn) << 5) | _vr(vd))
+
     def fadd_2d(self, vd: int, vn: int, vm: int) -> None:
         self.emit(0x4E60D400 | (_vr(vm) << 16) | (_vr(vn) << 5) | _vr(vd))
 
@@ -409,6 +416,9 @@ class Asm:
     def fmla_2d_lane(self, vd: int, vn: int, vm: int, lane: int) -> None:
         assert lane in (0, 1) and 0 <= vm <= 31
         self.emit(0x4FC01000 | (vm << 16) | (lane << 11) | (_vr(vn) << 5) | _vr(vd))
+
+    def and_16b(self, vd: int, vn: int, vm: int) -> None:
+        self.emit(0x4E201C00 | (_vr(vm) << 16) | (_vr(vn) << 5) | _vr(vd))
 
     def eor_16b(self, vd: int, vn: int, vm: int) -> None:
         self.emit(0x6E201C00 | (_vr(vm) << 16) | (_vr(vn) << 5) | _vr(vd))
@@ -477,7 +487,7 @@ class Asm:
         self.emit(0xD53BE000 | _gp(rd))
 
     def mrs_cntvct(self, rd: int) -> None:
-        self.emit(0xD53BE020 | _gp(rd))
+        self.emit(0xD53BE040 | _gp(rd))
 
     def adr(self, rd: int, ro_label: str) -> None:
         self.fixups.append((len(self.words), ro_label, "adr", 0x10000000 | _gp(rd)))
@@ -763,22 +773,25 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.b("m1_val_gids")
     a.label("m1_val_gids_done")
 
-    # Validate strata: s_npsu[s] >= 2, s_start + s_npsu <= p, sum == p
+    # Validate exact contiguous non-overlapping PSU strata partition [0, p):
+    # s_npsu[s] >= 2, s_start[s] == cursor, s_npsu[s] <= p - cursor, final cursor == p
     a.ldr_x(20, 29, 376)  # s_start
     a.ldr_x(21, 29, 384)  # s_npsu
     a.ldr_x(5, 29, 248)   # h
     a.ldr_x(6, 29, 256)   # p
-    a.movz(7, 0)          # sum_psu
+    a.movz(7, 0)          # cursor
     a.movz(8, 0)          # s
     a.label("m1_val_str")
     a.cmp_reg(8, 5)
     a.b_cond("ge", "m1_val_str_done")
-    a.ldr_w_reg(9, 20, 8)
-    a.ldr_w_reg(10, 21, 8)
+    a.ldr_w_reg(9, 20, 8)   # s_start[s]
+    a.ldr_w_reg(10, 21, 8)  # s_npsu[s]
     a.cmp_imm(10, 2)
     a.b_cond("lo", "exit_bad_format")
-    a.add_reg(11, 9, 10)
-    a.cmp_reg(11, 6)
+    a.cmp_reg(9, 7)
+    a.b_cond("ne", "exit_bad_format")
+    a.sub_reg(11, 6, 7)     # p - cursor
+    a.cmp_reg(10, 11)
     a.b_cond("hi", "exit_bad_format")
     a.add_reg(7, 7, 10)
     a.add_imm(8, 8, 1)
@@ -824,6 +837,8 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.mov(0, 14)
     a.bl("fn_alloc_anon")
     a.str_x(0, 29, 312)     # out_buf
+    a.ldr_x(1, 29, 320)
+    a.bl("fn_pretouch")
 
     # Workspace slab layout (64-byte aligned segments):
     #   psu_mat:  p * padded_cols * 8
@@ -839,7 +854,12 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.ldr_x(3, 29, 232)   # g
     a.ldr_x(6, 29, 256)   # p
     a.ldr_x(10, 29, 296)  # padded_cols
+    # Overflow-safe check on p * padded_cols * 16 before mmap (exits EC_OOM on wrap)
+    a.umulh(15, 6, 10)
+    a.cbnz(15, "exit_oom")
     a.mul(11, 6, 10)
+    a.lsr_imm(15, 11, 58)
+    a.cbnz(15, "exit_oom")
     a.lsl_imm(11, 11, 3)  # sz_psu_mat (multiple of 64)
     a.lsl_imm(12, 10, 3)  # sz_pt_tot (multiple of 64)
     a.lsl_imm(13, 6, 5)   # sz_m4_buf = p * 32
@@ -871,6 +891,8 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.mov(19, 11); a.mov(20, 12); a.mov(21, 13); a.mov(22, 14)
     a.mov(23, 7);  a.mov(24, 8);  a.mov(25, 9)
     a.bl("fn_alloc_anon")
+    a.ldr_x(1, 29, 504)
+    a.bl("fn_pretouch")
     a.str_x(0, 29, 392); a.add_reg(0, 0, 19)  # psu_mat
     a.str_x(0, 29, 400); a.add_reg(0, 0, 19)  # psu_col
     a.str_x(0, 29, 408); a.add_reg(0, 0, 20)  # pt_tot
@@ -1355,13 +1377,26 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.b("m1_tay_s")
     a.label("m1_tay_s_done")
 
+    # Finite-preserving variance sqrt: clamp finite negative rounding noise to 0.0,
+    # NEVER clamp NaN / +-Inf (propagate to final 0x7FF output guard -> EC_NONFINITE_OUT)
     a.fmov_d_x(27, XZR)
+    a.fmov_x_d(11, 15)
+    a.ubfx(11, 11, 52, 11)
+    a.cmp_imm(11, 0x7FF)
+    a.b_cond("eq", "m1_tay_vd_nf")
     a.fcmp_d_zero(15)
-    a.fcsel_d(15, 15, 27, "gt")
+    a.fcsel_d(15, 27, 15, "mi")
     a.fsqrt_d(15, 15)
+    a.label("m1_tay_vd_nf")
+
+    a.fmov_x_d(11, 16)
+    a.ubfx(11, 11, 52, 11)
+    a.cmp_imm(11, 0x7FF)
+    a.b_cond("eq", "m1_tay_vs_nf")
     a.fcmp_d_zero(16)
-    a.fcsel_d(16, 16, 27, "gt")
+    a.fcsel_d(16, 27, 16, "mi")
     a.fsqrt_d(16, 16)
+    a.label("m1_tay_vs_nf")
 
     # Store taylor_se_direct (+4*mg) and taylor_se_sr (+5*mg) at idx = x13
     a.ldr_x(14, SP, 40)
@@ -1508,12 +1543,57 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
         a.zero_q(v)
 
     a.mov(1, 22)  # x1 = m4_buf ptr
-    a.mov(2, 20)  # x2 = p counter
-    # x21 streams straight across psu_col[t][0..p-1]!
-    a.label("m1_gemm_p")
-    a.ldp_q_post(4, 5, 1, 32)     # q4 = {m0, m1}, q5 = {m2, m3}
-    a.ldp_q_post(0, 1, 21, 32)    # q0 = col[0..1], q1 = col[2..3]
-    a.ldp_q_post(2, 3, 21, 32)    # q2 = col[4..5], q3 = col[6..7]
+    a.lsr_imm(2, 20, 1)  # x2 = p // 2 pairs
+    a.cbz(2, "m1_gemm_p_tail")
+    # 2x PSU-unrolled outer-product loop using v0..v5 and v6..v11 to overlap L1 loads & FMA!
+    a.label("m1_gemm_p2")
+    a.ldp_q_post(4, 5, 1, 32)     # PSU 0 mults: q4={m0,m1}, q5={m2,m3}
+    a.ldp_q_post(0, 1, 21, 32)    # PSU 0 cols 0..3
+    a.ldp_q_post(2, 3, 21, 32)    # PSU 0 cols 4..7
+    a.ldp_q_post(10, 11, 1, 32)   # PSU 1 mults (prefetched while PSU 0 FMAs run!)
+    a.ldp_q_post(6, 7, 21, 32)    # PSU 1 cols 0..3
+    a.fmla_2d_lane(16, 0, 4, 0)
+    a.fmla_2d_lane(17, 1, 4, 0)
+    a.fmla_2d_lane(18, 2, 4, 0)
+    a.fmla_2d_lane(19, 3, 4, 0)
+    a.ldp_q_post(8, 9, 21, 32)    # PSU 1 cols 4..7
+    a.fmla_2d_lane(20, 0, 4, 1)
+    a.fmla_2d_lane(21, 1, 4, 1)
+    a.fmla_2d_lane(22, 2, 4, 1)
+    a.fmla_2d_lane(23, 3, 4, 1)
+    a.fmla_2d_lane(24, 0, 5, 0)
+    a.fmla_2d_lane(25, 1, 5, 0)
+    a.fmla_2d_lane(26, 2, 5, 0)
+    a.fmla_2d_lane(27, 3, 5, 0)
+    a.fmla_2d_lane(28, 0, 5, 1)
+    a.fmla_2d_lane(29, 1, 5, 1)
+    a.fmla_2d_lane(30, 2, 5, 1)
+    a.fmla_2d_lane(31, 3, 5, 1)
+    a.fmla_2d_lane(16, 6, 10, 0)
+    a.fmla_2d_lane(17, 7, 10, 0)
+    a.fmla_2d_lane(18, 8, 10, 0)
+    a.fmla_2d_lane(19, 9, 10, 0)
+    a.fmla_2d_lane(20, 6, 10, 1)
+    a.fmla_2d_lane(21, 7, 10, 1)
+    a.fmla_2d_lane(22, 8, 10, 1)
+    a.fmla_2d_lane(23, 9, 10, 1)
+    a.fmla_2d_lane(24, 6, 11, 0)
+    a.fmla_2d_lane(25, 7, 11, 0)
+    a.fmla_2d_lane(26, 8, 11, 0)
+    a.fmla_2d_lane(27, 9, 11, 0)
+    a.fmla_2d_lane(28, 6, 11, 1)
+    a.fmla_2d_lane(29, 7, 11, 1)
+    a.fmla_2d_lane(30, 8, 11, 1)
+    a.fmla_2d_lane(31, 9, 11, 1)
+    a.subs_imm(2, 2, 1)
+    a.b_cond("ne", "m1_gemm_p2")
+
+    a.label("m1_gemm_p_tail")
+    a.ubfx(2, 20, 0, 1)
+    a.cbz(2, "m1_gemm_p_done")
+    a.ldp_q_post(4, 5, 1, 32)
+    a.ldp_q_post(0, 1, 21, 32)
+    a.ldp_q_post(2, 3, 21, 32)
     a.fmla_2d_lane(16, 0, 4, 0)
     a.fmla_2d_lane(17, 1, 4, 0)
     a.fmla_2d_lane(18, 2, 4, 0)
@@ -1530,8 +1610,7 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.fmla_2d_lane(29, 1, 5, 1)
     a.fmla_2d_lane(30, 2, 5, 1)
     a.fmla_2d_lane(31, 3, 5, 1)
-    a.subs_imm(2, 2, 1)
-    a.b_cond("ne", "m1_gemm_p")
+    a.label("m1_gemm_p_done")
 
     a.stp_q_post(16, 17, 23, 32)
     a.stp_q_post(18, 19, 23, 32)
@@ -1631,6 +1710,38 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.zero_q(2)  # v2.2d = d_num
     a.zero_q(3)  # v3.2d = d_den
     a.movz(5, 0)  # ki
+    # Fast NEON .2d 4-stratum paired LDP Q + dual FDIV.2D loop (hides divide latency!)
+    a.label("m1_r_k4")
+    a.add_imm(11, 5, 4)
+    a.cmp_reg(11, 20)
+    a.b_cond("hi", "m1_r_k2")
+    a.add_reg(11, 12, 5, lsl=3)
+    a.ldp_q(4, 5, 11, 0)          # v4={w0,w1}, v5={w2,w3}
+    a.fcmgt_2d_zero(12, 4)
+    a.fcmgt_2d_zero(13, 5)
+    a.and_16b(12, 12, 13)
+    a.uminv_4s(12, 12)
+    a.umov_w_s0(11, 12)
+    a.cbz(11, "m1_r_k2")
+    a.add_reg(11, 13, 5, lsl=3)
+    a.ldp_q(6, 7, 11, 0)          # v6={y0,y1}, v7={y2,y3}
+    a.add_reg(11, 24, 5, lsl=3)
+    a.ldp_q(8, 9, 11, 0)          # v8={r0,r1}, v9={r2,r3}
+    a.add_reg(11, 23, 5, lsl=3)
+    a.ldp_q(10, 11, 11, 0)        # v10={pi0,pi1}, v11={pi2,pi3}
+    a.fdiv_2d(14, 6, 4)           # y0..1 / w0..1
+    a.fdiv_2d(15, 7, 5)           # y2..3 / w2..3 (overlapped!)
+    a.fadd_2d(0, 0, 6)
+    a.fmla_2d(1, 4, 8)
+    a.fadd_2d(3, 3, 10)
+    a.fadd_2d(0, 0, 7)
+    a.fmla_2d(1, 5, 9)
+    a.fadd_2d(3, 3, 11)
+    a.fmla_2d(2, 10, 14)
+    a.fmla_2d(2, 11, 15)
+    a.add_imm(5, 5, 4)
+    a.b("m1_r_k4")
+
     # Fast NEON .2d 2-stratum vector loop (fdiv.2d + fmla.2d + fadd.2d)
     a.label("m1_r_k2")
     a.add_imm(11, 5, 2)
@@ -1757,17 +1868,27 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.fmul_d(8, 4, 4)
     a.fmsub_d(8, 10, 8, 1)  # sq_d - B * md_off^2
     a.fdiv_d(8, 8, 12)
+    a.fmov_x_d(11, 8)
+    a.ubfx(11, 11, 52, 11)
+    a.cmp_imm(11, 0x7FF)
+    a.b_cond("eq", "m1_bf_vd_nf")
     a.fcmp_d_zero(8)
-    a.fcsel_d(8, 8, 13, "gt")
+    a.fcsel_d(8, 13, 8, "mi")
     a.fsqrt_d(8, 8)
+    a.label("m1_bf_vd_nf")
     a.str_d_reg(8, 7, 14)
 
     a.fmul_d(9, 5, 5)
     a.fmsub_d(9, 10, 9, 3)  # sq_s - B * ms_off^2
     a.fdiv_d(9, 9, 12)
+    a.fmov_x_d(11, 9)
+    a.ubfx(11, 11, 52, 11)
+    a.cmp_imm(11, 0x7FF)
+    a.b_cond("eq", "m1_bf_vs_nf")
     a.fcmp_d_zero(9)
-    a.fcsel_d(9, 9, 13, "gt")
+    a.fcsel_d(9, 13, 9, "mi")
     a.fsqrt_d(9, 9)
+    a.label("m1_bf_vs_nf")
     a.str_d_reg(9, 9, 14)
     a.label("m1_bf_skip_se")
     a.add_imm(14, 14, 1)
@@ -1836,11 +1957,13 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.ldr_w(0, 19, 8)    # n_profiles
     a.ldr_w(1, 19, 12)   # n_segs == 7
     a.ldr_w(2, 19, 16)   # n_hccs == 115
+    a.ldr_w(5, 19, 20)   # n_cats == 11
     a.ldr_w(3, 19, 24)   # n_inters == 11
     a.ldr_w(4, 19, 28)   # n_terms == 164
     a.cbz(0, "exit_bad_format")
     a.cmp_imm(1, 7);   a.b_cond("ne", "exit_bad_format")
     a.cmp_imm(2, 115); a.b_cond("ne", "exit_bad_format")
+    a.cmp_imm(5, 11);  a.b_cond("ne", "exit_bad_format")
     a.cmp_imm(3, 11);  a.b_cond("ne", "exit_bad_format")
     a.cmp_imm(4, 164); a.b_cond("ne", "exit_bad_format")
     a.str_x(0, 29, 208)
@@ -1894,11 +2017,15 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.str_x(0, 29, 264)
     a.bl("fn_alloc_anon")
     a.str_x(0, 29, 256)
+    a.ldr_x(1, 29, 264)
+    a.bl("fn_pretouch")
     a.add_imm(1, 0, 232)
     a.str_x(1, 29, 352)   # scores_ptr
 
     a.mov_imm64(0, 229376)
     a.bl("fn_alloc_anon")
+    a.mov_imm64(1, 229376)
+    a.bl("fn_pretouch")
     a.str_x(0, 29, 272)   # byte_lut (7 * 15 * 256 * 8 = 215040 B)
     a.mov_imm64(1, 215040)
     a.add_reg(0, 0, 1)
@@ -2121,10 +2248,12 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.ldr_x(28, 29, 216)  # coefs_ptr
     a.fmov_d_x(31, XZR)   # d31 = 0.0
 
-    # Small stack scratch for pair loop (64 B):
-    #   [sp, 0]  = hlo_a   [sp, 8]  = hhi_a   [sp, 16] = meta_a  [sp, 24] = c_a
-    #   [sp, 32] = hlo_b   [sp, 40] = hhi_b   [sp, 48] = meta_b  [sp, 56] = c_b
-    a.sub_imm(SP, SP, 64)
+    # Small stack scratch for pair loop (32 B, zero dead spills):
+    #   [sp, 0]  = meta_a  [sp, 8]  = c_a
+    #   [sp, 16] = meta_b  [sp, 24] = c_b
+    # v30.2d accumulates { total_act, total_sup } in-register with zero per-pair RAM traffic!
+    a.zero_q(30)
+    a.sub_imm(SP, SP, 32)
 
     a.cbz(21, "m2_pair_done")
     a.label("m2_pair_loop")
@@ -2136,7 +2265,7 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.ldr_x(5, 19, 40)       # meta_b
     a.add_imm(19, 19, 48)
 
-    # Raw 128-bit NEON popcounts (interleaved A and B!)
+    # Raw 128-bit NEON popcounts (interleaved A and B, before CC223 recode!)
     a.ins_d_x(8, 0, 0); a.ins_d_x(8, 1, 1)
     a.ins_d_x(9, 0, 3); a.ins_d_x(9, 1, 4)
     a.cnt_16b(8, 8);    a.cnt_16b(9, 9)
@@ -2144,6 +2273,17 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.umov_w_b0(14, 8)  # raw_cnt_a
     a.umov_w_b0(15, 9)  # raw_cnt_b
     a.add_reg(14, 14, 15)  # x14 = raw_cnt_a + raw_cnt_b
+
+    # Official CMS-HCC V28 v3 CC223 conditional clearing rule (transform.py:103-114):
+    # Clear CC223 (rhi bit 7, 0x80) unless any of {CC221,222,224,225,226} (mask 0x760) is set.
+    a.movz(10, 0x760)
+    a.movz(11, 0x80)
+    a.tst_reg(1, 10)
+    a.bic_reg(12, 1, 11)
+    a.csel(1, 12, 1, "eq")
+    a.tst_reg(4, 10)
+    a.bic_reg(12, 4, 11)
+    a.csel(4, 12, 4, "eq")
 
     # --- 128-bit Hierarchy Suppression for Profile A (init -> final using BIC!) ---
     a.mov(6, 0)           # hlo_a = rlo_a
@@ -2217,32 +2357,23 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.umov_w_b0(3, 8)   # act_cnt_a
     a.umov_w_b0(4, 9)   # act_cnt_b
 
-    # Update total_act and total_sup
+    # Accumulate {act_sum, sup_sum} into v30.2d in-register (zero RAM load/store!)
     a.add_reg(8, 3, 4)       # act_sum
     a.sub_reg(9, 14, 8)      # sup_sum = raw_sum - act_sum
-    a.ldr_x(10, 29, 312); a.add_reg(10, 10, 8); a.str_x(10, 29, 312)
-    a.ldr_x(10, 29, 304); a.add_reg(10, 10, 9); a.str_x(10, 29, 304)
+    a.ins_d_x(28, 0, 8)
+    a.ins_d_x(28, 1, 9)
+    a.add_2d(30, 30, 28)
 
-    # Save (hlo_a, hhi_a, meta_a) and (hlo_b, hhi_b, meta_b)
-    a.stp_x(6, 7, SP, 0)
-    a.str_x(2, SP, 16)
-    a.stp_x(0, 1, SP, 32)
-    a.str_x(5, SP, 48)
-
-    # Decode seg_a (x8), seg_b (x9) and compute c_a (x10), c_b (x11), lut_a (x12), lut_b (x13)
+    # Decode seg_a (x8), seg_b (x9) and compute c_a (x10), c_b (x11)
     a.ubfx(8, 2, 0, 3)       # seg_a
     a.ubfx(9, 5, 0, 3)       # seg_b
     a.movz(14, 1312)         # 164 * 8
     a.madd(10, 8, 14, 28)    # c_a
     a.madd(11, 9, 14, 28)    # c_b
-    a.str_x(10, SP, 24)
-    a.str_x(11, SP, 56)
+    a.stp_x(2, 10, SP, 0)    # [sp,0]=meta_a, [sp,8]=c_a
+    a.stp_x(5, 11, SP, 16)   # [sp,16]=meta_b, [sp,24]=c_b
 
-    # Base terms packed into NEON .2d accumulators v0, v1, v2, v3 (8 FP64 lanes!):
-    #   v0 = { c_a[age_sex_a], c_b[age_sex_b] }
-    #   v1 = { flag_lut[seg_a][f_a], flag_lut[seg_b][f_b] }
-    #   v2 = { cnt_lut[seg_a][min(act_a,10)], cnt_lut[seg_b][min(act_b,10)] }
-    #   v3 = { 0.0, 0.0 }
+    # Base terms packed into NEON .2d accumulators v0, v1, v2, v3 (8 FP64 lanes!)
     a.ubfx(14, 2, 3, 5)      # age_sex_a
     a.ubfx(15, 5, 3, 5)      # age_sex_b
     a.ldr_d_reg(0, 10, 14)
@@ -2274,22 +2405,24 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.madd(12, 8, 14, 23)    # lut_a
     a.madd(13, 9, 14, 23)    # lut_b
 
-    # 15 unrolled byte-LUT lookups into 4 independent NEON .2d accumulators (v0..v3)!
-    # Registers currently holding: x6=hlo_a, x7=hhi_a, x0=hlo_b, x1=hhi_b
+    # 15 unrolled byte-LUT lookups into 4 independent NEON .2d accumulators (v0..v3)
+    # Rotating temp register pairs (v4,v5), (v6,v7), (v8,v9) to eliminate WAR hazards!
     for j in range(15):
         if j < 8:
             src_a, src_b, shift = 6, 0, j * 8
         else:
             src_a, src_b, shift = 7, 1, (j - 8) * 8
+        t0 = 4 + (j % 3) * 2
+        t1 = t0 + 1
         a.ubfx(14, src_a, shift, 8)
         a.ubfx(15, src_b, shift, 8)
-        a.ldr_d_reg(4, 12, 14)
-        a.ldr_d_reg(5, 13, 15)
-        a.ins_d1_d0(4, 5)
-        a.fadd_2d(j & 3, j & 3, 4)
+        a.ldr_d_reg(t0, 12, 14)
+        a.ldr_d_reg(t1, 13, 15)
         if j < 14:
             a.add_imm(12, 12, 2048)
             a.add_imm(13, 13, 2048)
+        a.ins_d1_d0(t0, t1)
+        a.fadd_2d(j & 3, j & 3, t0)
 
     # Reduce 4 NEON .2d accumulators -> v0.2d = { sc_a, sc_b }
     a.fadd_2d(0, 0, 1)
@@ -2304,12 +2437,12 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.and_reg(15, 7, 27)
     a.orr(14, 14, 15)
     a.cbz(14, "m2_ia_nodis_done")
-    a.ldr_x(10, SP, 24)      # c_a
+    a.ldr_x(10, SP, 8)       # c_a
     a.add_imm(10, 10, 153 * 8)
     a.ldr_x(11, 29, 360)     # nodis_tbl
     a.ldr_x(12, 29, 368)     # n_nodis
     a.cbz(12, "m2_ia_nodis_done")
-    a.fmov_d_x(16, XZR)      # second accumulator to halve FADD dependency chain!
+    a.fmov_d_x(16, XZR)
     a.label("m2_ia_loop")
     a.ldp_x(2, 3, 11, 0)     # m1_lo, m1_hi
     a.ldp_x(4, 5, 11, 16)    # m2_lo, m2_hi
@@ -2328,15 +2461,15 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.fadd_d(0, 0, 16)
     a.label("m2_ia_nodis_done")
 
-    # 2. Disabled interactions for Profile A (skipped in 1 cycle for all Aged profiles!)
-    a.ldr_x(13, SP, 16)      # meta_a
+    # 2. Disabled interactions for Profile A
+    a.ldr_x(13, SP, 0)       # meta_a
     a.ubfx(13, 13, 12, 1)    # disabl_a
     a.cbz(13, "m2_inter_a_done")
     a.ldr_x(14, 29, 392); a.and_reg(14, 6, 14)
     a.ldr_x(15, 29, 400); a.and_reg(15, 7, 15)
     a.orr(14, 14, 15)
     a.cbz(14, "m2_inter_a_done")
-    a.ldr_x(10, SP, 24)
+    a.ldr_x(10, SP, 8)
     a.add_imm(10, 10, 153 * 8)
     a.ldr_x(11, 29, 376)     # dis_tbl
     a.ldr_x(12, 29, 384)     # n_dis
@@ -2361,7 +2494,7 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.and_reg(15, 1, 27)
     a.orr(14, 14, 15)
     a.cbz(14, "m2_ib_nodis_done")
-    a.ldr_x(10, SP, 56)      # c_b
+    a.ldr_x(10, SP, 24)      # c_b
     a.add_imm(10, 10, 153 * 8)
     a.ldr_x(11, 29, 360)     # nodis_tbl
     a.ldr_x(12, 29, 368)     # n_nodis
@@ -2385,14 +2518,14 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.fadd_d(1, 1, 16)
     a.label("m2_ib_nodis_done")
 
-    a.ldr_x(13, SP, 48)      # meta_b
+    a.ldr_x(13, SP, 16)      # meta_b
     a.ubfx(13, 13, 12, 1)    # disabl_b
     a.cbz(13, "m2_inter_b_done")
     a.ldr_x(14, 29, 392); a.and_reg(14, 0, 14)
     a.ldr_x(15, 29, 400); a.and_reg(15, 1, 15)
     a.orr(14, 14, 15)
     a.cbz(14, "m2_inter_b_done")
-    a.ldr_x(10, SP, 56)
+    a.ldr_x(10, SP, 24)
     a.add_imm(10, 10, 153 * 8)
     a.ldr_x(11, 29, 376)
     a.ldr_x(12, 29, 384)
@@ -2435,7 +2568,13 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.subs_imm(21, 21, 1)
     a.b_cond("ne", "m2_pair_loop")
     a.label("m2_pair_done")
-    a.add_imm(SP, SP, 64)
+    a.add_imm(SP, SP, 32)
+    # Flush in-register v30.2d = { total_act, total_sup } once
+    a.fmov_x_d(10, 30)
+    a.dup_d1_to_d0(29, 30)
+    a.fmov_x_d(11, 29)
+    a.str_x(10, 29, 312)
+    a.str_x(11, 29, 304)
 
     # --- Odd tail profile if n_profiles & 1 ---
     a.ldr_x(0, 29, 208)
@@ -2446,6 +2585,13 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.ldr_x(2, 19, 16)       # meta
     a.ins_d_x(8, 0, 0); a.ins_d_x(8, 1, 1)
     a.cnt_16b(8, 8); a.addv_16b(8, 8); a.umov_w_b0(14, 8)
+
+    # Official CMS-HCC V28 v3 CC223 conditional clearing rule on odd tail
+    a.movz(10, 0x760)
+    a.movz(11, 0x80)
+    a.tst_reg(1, 10)
+    a.bic_reg(12, 1, 11)
+    a.csel(1, 12, 1, "eq")
 
     a.mov(6, 0); a.mov(7, 1)
     a.and_reg(8, 0, 24)
@@ -2595,6 +2741,24 @@ def build_riskadjust_machine_code() -> tuple[bytes, int]:
     a.movz(16, SYS_MMAP)
     a.svc80()
     a.b_cond("cs", "exit_oom")
+    a.ret()
+
+    a.label("fn_pretouch")
+    # x0 = ptr (preserved), x1 = nbytes -> symmetrically fault in every 4096 B page before timing
+    a.cbz(1, "fpt_done")
+    a.movz(2, 0)
+    a.label("fpt_loop")
+    a.cmp_reg(2, 1)
+    a.b_cond("hs", "fpt_last")
+    a.add_reg(3, 0, 2)
+    a.str_b(XZR, 3, 0)
+    a.add_imm(2, 2, 1, shift12=12)  # +4096
+    a.b("fpt_loop")
+    a.label("fpt_last")
+    a.sub_imm(2, 1, 1)
+    a.add_reg(3, 0, 2)
+    a.str_b(XZR, 3, 0)
+    a.label("fpt_done")
     a.ret()
 
     a.label("fn_check_finite_f64")

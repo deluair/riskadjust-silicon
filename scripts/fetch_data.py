@@ -1015,7 +1015,8 @@ def write_manifest() -> dict:
 
 
 def verify_manifest() -> int:
-    """Read-only verification: enforce exact file set and SHA-256 hashes against manifest.json."""
+    """Read-only fail-closed verification: enforce exact recursive file set (including hidden
+    files and subdirectories) and SHA-256 hashes against data/manifest.json."""
     if not MANIFEST_PATH.exists():
         print(f"FAIL: missing manifest {MANIFEST_PATH}", file=sys.stderr)
         return 1
@@ -1023,13 +1024,34 @@ def verify_manifest() -> int:
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     expected: dict[str, dict[str, int | str]] = manifest["files"]
 
-    # Enforce exact file set in data/raw and data/processed (no missing or unexpected stray files)
+    # Fail-closed top-level data/ check (no stray files or unexpected subdirs)
+    allowed_top = {"manifest.json", "benchmark_results.json", "raw", "processed"}
+    if DATA_DIR.exists():
+        extra_top = sorted(p.name for p in DATA_DIR.iterdir() if p.name not in allowed_top)
+        if extra_top:
+            print(f"FAIL: unexpected entries in data/: {extra_top}", file=sys.stderr)
+            return 1
+
+    # Enforce exact recursive set in data/raw and data/processed (NO hidden files, NO nested dirs)
     actual_rels: set[str] = set()
+    unexpected_entries: list[str] = []
     for sub in (RAW_DIR, PROC_DIR):
         if sub.exists():
-            for p in sorted(sub.iterdir()):
-                if p.is_file() and not p.name.startswith("."):
-                    actual_rels.add(p.relative_to(REPO_ROOT).as_posix())
+            for p in sorted(sub.rglob("*")):
+                rel = p.relative_to(REPO_ROOT).as_posix()
+                if p.is_symlink() or p.is_dir():
+                    unexpected_entries.append(rel)
+                elif p.is_file():
+                    actual_rels.add(rel)
+                else:
+                    unexpected_entries.append(rel)
+
+    if unexpected_entries:
+        print(
+            f"FAIL: unexpected directories/symlinks in data/: {unexpected_entries}",
+            file=sys.stderr,
+        )
+        return 1
 
     expected_rels = set(expected.keys())
     missing = sorted(expected_rels - actual_rels)
@@ -1055,11 +1077,11 @@ def verify_manifest() -> int:
             )
             return 1
 
-    print(f"PASS: verified {len(expected)} data files against data/manifest.json")
+    print(f"PASS: verified exact set of {len(expected)} data files against data/manifest.json")
     return 0
 
 
-def refresh_all(force_download: bool) -> int:
+def refresh_all(force_download: bool, repin: bool = False) -> int:
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     PROC_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -1083,8 +1105,22 @@ def refresh_all(force_download: bool) -> int:
         "cms_hcc_v28_2026": v28_summary,
     }
     SUMMARY_PATH.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+
+    if MANIFEST_PATH.exists() and not repin:
+        # Fail closed: compare newly built/downloaded artifacts against committed pins
+        # without silently overwriting data/manifest.json!
+        rc = verify_manifest()
+        if rc != 0:
+            print(
+                "FAIL: refreshed data does not match committed data/manifest.json. "
+                "Pass --repin explicitly to intentionally update manifest pins.",
+                file=sys.stderr,
+            )
+            return rc
+        return 0
+
     manifest = write_manifest()
-    print(f"Built & pinned {len(manifest['files'])} files in {MANIFEST_PATH}")
+    print(f"Built & repinned {len(manifest['files'])} files in {MANIFEST_PATH}")
     return verify_manifest()
 
 
@@ -1099,18 +1135,23 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument(
         "--refresh",
         action="store_true",
-        help="Download primary-source data (if missing), rebuild binary packs, and update manifest.json.",
+        help="Download primary-source data (if missing), rebuild binary packs, and verify against committed manifest.json.",
     )
     parser.add_argument(
         "--force-download",
         action="store_true",
         help="With --refresh, re-download all raw primary-source files even if present.",
     )
+    parser.add_argument(
+        "--repin",
+        action="store_true",
+        help="With --refresh, explicitly overwrite data/manifest.json pins after review.",
+    )
     args = parser.parse_args(argv)
-    if args.force_download and not args.refresh:
-        parser.error("--force-download requires --refresh")
+    if (args.force_download or args.repin) and not args.refresh:
+        parser.error("--force-download and --repin require --refresh")
     if args.refresh:
-        return refresh_all(force_download=args.force_download)
+        return refresh_all(force_download=args.force_download, repin=args.repin)
     return verify_manifest()
 
 

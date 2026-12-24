@@ -1,29 +1,32 @@
 {
-  "generated_utc": "2026-12-24T15:39:23Z",
+  "generated_utc": "2026-12-24T16:09:18Z",
   "hardware": {
-    "cpu": "Apple M4",
+    "cpu": "Apple M5 Max",
     "arch": "arm64",
-    "os": "macOS 26.7.5",
-    "python": "3.12.13"
+    "os": "macOS 27.3.1",
+    "python": "3.13.18"
   },
   "binaries": {
     "arm64": {
       "path": "dist/riskadjust_arm64",
       "bytes": 16637,
-      "sha256": "0b01f122cfc0e644354ce4fb93b2d004f90af38f17131418f0aa6285529acbca",
-      "total_instructions": 1992,
-      "neon_vector_instructions": 87
+      "sha256": "7e039bd7481610e790d1ccdf0b1041f03998c15b2056ff32d49c63502c03b245",
+      "total_instructions": 2120,
+      "neon_vector_instructions": 135,
+      "neon_arithmetic_and_bit_ops": 108,
+      "neon_zero_clears_eor16b": 27,
+      "macho_dylib_note": "Zero imported symbols (nm -u empty, LC_SYMTAB=0); Mach-O carries minimal LC_LOAD_DYLIB /usr/lib/libSystem.B.dylib required by macOS dyld."
     },
     "neon_c": {
       "path": "build/riskadjust_c_simd",
-      "bytes": 33968,
-      "sha256": "b99848bb81899351022d5be16428c5bd507e04faadeacc18b48dda0e907b9f82",
-      "flags": "clang -O3 -mcpu=native"
+      "bytes": 50608,
+      "sha256": "a12f3201fd06b5f782b82fc7dfc5e24ca680e89485ede5c6f72c634ab2a36f9c",
+      "flags": "clang -O3 -mcpu=native (algorithm-matched NEON intrinsics)"
     },
     "scalar_c": {
       "path": "build/riskadjust_c",
       "bytes": 33968,
-      "sha256": "8e624db1e5ccc94d769053865e6bfafbb0f7da3978314b568e178028dfd188ab",
+      "sha256": "585bfe64c871ee9bb7e25ca68568712e7f0333f8fb9e71694bc29af52f486c6f",
       "flags": "clang -O3 -fno-tree-vectorize -fno-slp-vectorize"
     }
   },
@@ -32,6 +35,7 @@
       "input_file": "data/processed/meps2024_riskstd.bin",
       "input_sha256": "4e7b60e7a03736ed0f8a350f92d13763970d8c61462460940f4cb80d5db0fb05",
       "reps": 15,
+      "python_reps": 3,
       "warmup": 2,
       "cntfrq_hz": {
         "arm64": 24000000,
@@ -40,70 +44,72 @@
       },
       "compute_ms": {
         "arm64": {
-          "median_ms": 22.208,
-          "mean_ms": 22.272,
-          "min_ms": 22.136,
-          "p95_ms": 22.635,
-          "iqr_ms": 0.055
+          "median_ms": 19.393,
+          "mean_ms": 19.498,
+          "min_ms": 19.068,
+          "p95_ms": 20.052,
+          "iqr_ms": 0.264
         },
         "neon_c": {
-          "median_ms": 41.258,
-          "mean_ms": 41.287,
-          "min_ms": 41.08,
-          "p95_ms": 41.427,
-          "iqr_ms": 0.159
+          "median_ms": 19.394,
+          "mean_ms": 19.452,
+          "min_ms": 19.162,
+          "p95_ms": 19.867,
+          "iqr_ms": 0.277
         },
         "scalar_c": {
-          "median_ms": 47.5,
-          "mean_ms": 47.593,
-          "min_ms": 47.324,
-          "p95_ms": 48.023,
-          "iqr_ms": 0.339
+          "median_ms": 43.767,
+          "mean_ms": 43.864,
+          "min_ms": 42.985,
+          "p95_ms": 44.494,
+          "iqr_ms": 0.798
         }
       },
       "wall_ms": {
         "arm64": {
-          "median_ms": 25.633,
-          "mean_ms": 25.937,
-          "min_ms": 25.478,
-          "p95_ms": 27.206,
-          "iqr_ms": 0.256
+          "median_ms": 21.768,
+          "mean_ms": 22.092,
+          "min_ms": 21.328,
+          "p95_ms": 23.435,
+          "iqr_ms": 0.834
         },
         "neon_c": {
-          "median_ms": 44.774,
-          "mean_ms": 44.924,
-          "min_ms": 44.517,
-          "p95_ms": 45.597,
-          "iqr_ms": 0.294
+          "median_ms": 21.918,
+          "mean_ms": 22.024,
+          "min_ms": 21.428,
+          "p95_ms": 22.838,
+          "iqr_ms": 0.393
         },
         "scalar_c": {
-          "median_ms": 51.034,
-          "mean_ms": 51.387,
-          "min_ms": 50.812,
-          "p95_ms": 52.609,
-          "iqr_ms": 0.828
+          "median_ms": 45.973,
+          "mean_ms": 46.23,
+          "min_ms": 45.303,
+          "p95_ms": 47.329,
+          "iqr_ms": 1.317
         }
       },
       "python_baselines_ms": {
         "python_numpy_psu_matmul": {
-          "median_ms": 147.137,
-          "mean_ms": 147.878,
-          "min_ms": 144.854,
-          "p95_ms": 151.192,
-          "iqr_ms": 3.394
+          "median_ms": 127.294,
+          "mean_ms": 126.571,
+          "min_ms": 124.515,
+          "p95_ms": 127.844,
+          "iqr_ms": 1.695,
+          "reps": 3
         },
         "python_numpy_per_person": {
-          "median_ms": 1446.589,
-          "mean_ms": 1446.125,
-          "min_ms": 1442.779,
-          "p95_ms": 1448.764,
-          "iqr_ms": 3.113
+          "median_ms": 1295.214,
+          "mean_ms": 1287.431,
+          "min_ms": 1270.442,
+          "p95_ms": 1296.495,
+          "iqr_ms": 13.098,
+          "reps": 3
         }
       },
       "speedups": {
-        "arm64_vs_neon_c": 1.86,
-        "arm64_vs_scalar_c": 2.14,
-        "arm64_vs_python_per_person": 65.1,
+        "arm64_vs_neon_c": 1.0,
+        "arm64_vs_scalar_c": 2.26,
+        "arm64_vs_python_per_person": 66.8,
         "arm64_vs_python_psu_matmul": 6.6
       },
       "oracle_parity": {
@@ -125,6 +131,7 @@
       "input_file": "data/processed/hrrp_fy2026_riskstd.bin",
       "input_sha256": "99e8390c8c754174d5a418282bca4d7fba6c05ea4776874d55372203aa9b3c69",
       "reps": 15,
+      "python_reps": 3,
       "warmup": 2,
       "cntfrq_hz": {
         "arm64": 24000000,
@@ -133,71 +140,73 @@
       },
       "compute_ms": {
         "arm64": {
-          "median_ms": 24.081,
-          "mean_ms": 24.084,
-          "min_ms": 23.794,
-          "p95_ms": 24.349,
-          "iqr_ms": 0.287
+          "median_ms": 21.165,
+          "mean_ms": 21.16,
+          "min_ms": 20.928,
+          "p95_ms": 21.396,
+          "iqr_ms": 0.199
         },
         "neon_c": {
-          "median_ms": 64.211,
-          "mean_ms": 64.3,
-          "min_ms": 62.319,
-          "p95_ms": 66.977,
-          "iqr_ms": 1.955
+          "median_ms": 21.643,
+          "mean_ms": 21.711,
+          "min_ms": 21.284,
+          "p95_ms": 22.2,
+          "iqr_ms": 0.273
         },
         "scalar_c": {
-          "median_ms": 70.262,
-          "mean_ms": 70.348,
-          "min_ms": 68.774,
-          "p95_ms": 71.751,
-          "iqr_ms": 1.571
+          "median_ms": 59.575,
+          "mean_ms": 59.637,
+          "min_ms": 59.133,
+          "p95_ms": 60.202,
+          "iqr_ms": 0.32
         }
       },
       "wall_ms": {
         "arm64": {
-          "median_ms": 27.369,
-          "mean_ms": 27.392,
-          "min_ms": 26.857,
-          "p95_ms": 27.874,
-          "iqr_ms": 0.39
+          "median_ms": 23.525,
+          "mean_ms": 23.61,
+          "min_ms": 23.136,
+          "p95_ms": 24.254,
+          "iqr_ms": 0.289
         },
         "neon_c": {
-          "median_ms": 69.056,
-          "mean_ms": 68.636,
-          "min_ms": 66.066,
-          "p95_ms": 71.41,
-          "iqr_ms": 1.985
+          "median_ms": 24.093,
+          "mean_ms": 24.203,
+          "min_ms": 23.714,
+          "p95_ms": 25.145,
+          "iqr_ms": 0.311
         },
         "scalar_c": {
-          "median_ms": 74.163,
-          "mean_ms": 74.548,
-          "min_ms": 72.635,
-          "p95_ms": 76.251,
-          "iqr_ms": 1.891
+          "median_ms": 61.839,
+          "mean_ms": 61.99,
+          "min_ms": 61.194,
+          "p95_ms": 62.698,
+          "iqr_ms": 0.527
         }
       },
       "python_baselines_ms": {
         "python_numpy_psu_matmul": {
-          "median_ms": 1816.597,
-          "mean_ms": 1818.283,
-          "min_ms": 1814.326,
-          "p95_ms": 1823.195,
-          "iqr_ms": 4.801
+          "median_ms": 1721.828,
+          "mean_ms": 1720.278,
+          "min_ms": 1714.103,
+          "p95_ms": 1724.595,
+          "iqr_ms": 5.4,
+          "reps": 3
         },
         "python_numpy_per_person": {
-          "median_ms": 2129.291,
-          "mean_ms": 2133.67,
-          "min_ms": 2125.907,
-          "p95_ms": 2144.161,
-          "iqr_ms": 9.953
+          "median_ms": 1836.698,
+          "mean_ms": 1835.89,
+          "min_ms": 1822.141,
+          "p95_ms": 1847.616,
+          "iqr_ms": 13.344,
+          "reps": 3
         }
       },
       "speedups": {
-        "arm64_vs_neon_c": 2.67,
-        "arm64_vs_scalar_c": 2.92,
-        "arm64_vs_python_per_person": 88.4,
-        "arm64_vs_python_psu_matmul": 75.4
+        "arm64_vs_neon_c": 1.02,
+        "arm64_vs_scalar_c": 2.81,
+        "arm64_vs_python_per_person": 86.8,
+        "arm64_vs_python_psu_matmul": 81.4
       },
       "oracle_parity": {
         "arm64": {
@@ -218,6 +227,7 @@
       "input_file": "data/processed/cms_v28_testvectors_1m.bin",
       "input_sha256": "9c524b7f743a19e93af8fef80202c373cc7da194148905218362a5e2c2b51456",
       "reps": 15,
+      "python_reps": 3,
       "warmup": 2,
       "cntfrq_hz": {
         "arm64": 24000000,
@@ -226,85 +236,90 @@
       },
       "compute_ms": {
         "arm64": {
-          "median_ms": 22.351,
-          "mean_ms": 22.411,
-          "min_ms": 22.02,
-          "p95_ms": 22.795,
-          "iqr_ms": 0.229
+          "median_ms": 20.559,
+          "mean_ms": 20.641,
+          "min_ms": 20.452,
+          "p95_ms": 21.013,
+          "iqr_ms": 0.238
         },
         "neon_c": {
-          "median_ms": 37.168,
-          "mean_ms": 37.279,
-          "min_ms": 36.431,
-          "p95_ms": 38.223,
-          "iqr_ms": 0.695
+          "median_ms": 29.494,
+          "mean_ms": 29.518,
+          "min_ms": 29.054,
+          "p95_ms": 30.066,
+          "iqr_ms": 0.421
         },
         "scalar_c": {
-          "median_ms": 39.296,
-          "mean_ms": 39.296,
-          "min_ms": 38.618,
-          "p95_ms": 39.789,
-          "iqr_ms": 0.3
+          "median_ms": 34.46,
+          "mean_ms": 34.583,
+          "min_ms": 34.257,
+          "p95_ms": 35.229,
+          "iqr_ms": 0.318
         }
       },
       "wall_ms": {
         "arm64": {
-          "median_ms": 49.224,
-          "mean_ms": 54.503,
-          "min_ms": 30.693,
-          "p95_ms": 97.641,
-          "iqr_ms": 15.087
+          "median_ms": 27.637,
+          "mean_ms": 28.871,
+          "min_ms": 26.717,
+          "p95_ms": 34.125,
+          "iqr_ms": 0.926
         },
         "neon_c": {
-          "median_ms": 59.531,
-          "mean_ms": 60.662,
-          "min_ms": 45.059,
-          "p95_ms": 88.211,
-          "iqr_ms": 16.406
+          "median_ms": 36.48,
+          "mean_ms": 36.72,
+          "min_ms": 35.671,
+          "p95_ms": 37.882,
+          "iqr_ms": 0.94
         },
         "scalar_c": {
-          "median_ms": 58.913,
-          "mean_ms": 130.849,
-          "min_ms": 47.491,
-          "p95_ms": 408.182,
-          "iqr_ms": 20.082
+          "median_ms": 41.522,
+          "mean_ms": 41.682,
+          "min_ms": 40.903,
+          "p95_ms": 42.569,
+          "iqr_ms": 0.945
         }
       },
       "python_baselines_ms": {
         "python_numpy_vectorized": {
-          "median_ms": 288.243,
-          "mean_ms": 282.469,
-          "min_ms": 238.761,
-          "p95_ms": 317.187,
-          "iqr_ms": 40.821
+          "median_ms": 229.762,
+          "mean_ms": 235.953,
+          "min_ms": 228.9,
+          "p95_ms": 247.254,
+          "iqr_ms": 10.149,
+          "reps": 3
         },
         "python_scalar_rowwise_extrapolated_1m": {
-          "measured_10k_ms": 39.574,
-          "extrapolated_1m_ms": 3957.4
+          "measured_profiles": 10000,
+          "measured_10k_ms": 39.326,
+          "extrapolated_1m_ms": 3932.6
         }
       },
       "speedups": {
-        "arm64_vs_neon_c": 1.66,
-        "arm64_vs_scalar_c": 1.76,
-        "arm64_vs_python_numpy_vec": 12.9,
-        "arm64_vs_python_rowwise": 177.1,
-        "arm64_million_profiles_per_sec": 44.74
+        "arm64_vs_neon_c": 1.43,
+        "arm64_vs_scalar_c": 1.68,
+        "arm64_vs_python_numpy_vec": 11.2,
+        "arm64_vs_python_rowwise_extrapolated": 191.3,
+        "arm64_million_profiles_per_sec": 48.64
       },
       "oracle_parity": {
         "arm64": {
           "max_abs_err_scores": 4.263256414560601e-14,
+          "max_abs_err_seg_sums": 0.0,
           "exact_suppressed_match": true,
           "exact_active_match": true,
           "exact_seg_counts_match": true
         },
         "neon_c": {
-          "max_abs_err_scores": 2.842170943040401e-14,
+          "max_abs_err_scores": 4.263256414560601e-14,
+          "max_abs_err_seg_sums": 0.0,
           "exact_suppressed_match": true,
           "exact_active_match": true,
           "exact_seg_counts_match": true
         },
         "scalar_c": {
           "max_abs_err_scores": 2.842170943040401e-14,
+          "max_abs_err_seg_sums": 0.0,
           "exact_suppressed_match": true,
           "exact_active_match": true,
           "exact_seg_counts_match": true
@@ -315,7 +330,20 @@
   "empirical": {
     "meps_2024": {
       "analytic_n": 18634,
+      "dropped_missing_health_only": 49,
       "weighted_pop_millions": 338.86,
+      "se_note": "fixed_ref_taylor_se holds internal reference pi_k and r_k fixed (external-standard dstdize convention); full_reest_taylor_se and boot_se re-estimate internal reference shares/rates.",
+      "private_vs_public_totexp24": {
+        "adjusted_gap_usd": 939.58,
+        "paired_boot_se_usd": 487.47,
+        "paired_boot_pct95_ci_usd": [
+          -10.29,
+          1907.22
+        ],
+        "strata_private_gt_public": 12,
+        "strata_public_gt_private": 4,
+        "total_strata": 16
+      },
       "ref_means": {
         "TOTEXP24": 8348.8205,
         "TOTSLF24": 1118.2184,
@@ -329,192 +357,312 @@
             "weighted_pop_millions": 219.58,
             "crude": 8369.2771,
             "direct_std": 9064.3461,
-            "taylor_se_direct": 276.9936,
+            "fixed_ref_taylor_se_direct": 276.9936,
+            "full_reest_taylor_se_direct": 290.6114,
             "boot_se_direct": 287.6006,
-            "fay_feuer_ci95": [
-              8529.5098,
-              9615.3043
+            "boot_pct95_ci_direct": [
+              8488.956,
+              9627.4364
+            ],
+            "normal_ci95_direct": [
+              8500.6593,
+              9628.0329
             ],
             "indirect_sr": 1.0895,
             "indirect_rate": 9095.9093,
-            "taylor_se_sr": 0.033,
-            "boot_se_sr": 0.0207
+            "fixed_ref_taylor_se_sr": 0.033,
+            "full_reest_taylor_se_sr": 0.021,
+            "boot_se_sr": 0.0207,
+            "boot_pct95_ci_sr": [
+              1.0491,
+              1.1281
+            ]
           },
           {
             "group": "INS: Public Only",
             "weighted_pop_millions": 97.49,
             "crude": 9921.7287,
             "direct_std": 8124.7628,
-            "taylor_se_direct": 385.9737,
+            "fixed_ref_taylor_se_direct": 385.9737,
+            "full_reest_taylor_se_direct": 394.003,
             "boot_se_direct": 403.8022,
-            "fay_feuer_ci95": [
-              7385.7821,
-              8898.5603
+            "boot_pct95_ci_direct": [
+              7376.4627,
+              8896.0731
+            ],
+            "normal_ci95_direct": [
+              7333.325,
+              8916.2007
             ],
             "indirect_sr": 0.9787,
             "indirect_rate": 8171.2093,
-            "taylor_se_sr": 0.0486,
-            "boot_se_sr": 0.0357
+            "fixed_ref_taylor_se_sr": 0.0486,
+            "full_reest_taylor_se_sr": 0.0357,
+            "boot_se_sr": 0.0357,
+            "boot_pct95_ci_sr": [
+              0.9072,
+              1.0473
+            ]
           },
           {
             "group": "INS: Uninsured",
             "weighted_pop_millions": 21.8,
             "crude": 1108.5927,
             "direct_std": 1189.2064,
-            "taylor_se_direct": 140.6947,
+            "fixed_ref_taylor_se_direct": 140.6947,
+            "full_reest_taylor_se_direct": 141.099,
             "boot_se_direct": 146.4594,
-            "fay_feuer_ci95": [
-              929.5374,
-              1480.4628
+            "boot_pct95_ci_direct": [
+              925.9116,
+              1486.3122
+            ],
+            "normal_ci95_direct": [
+              902.1513,
+              1476.2615
             ],
             "indirect_sr": 0.1568,
             "indirect_rate": 1309.4036,
-            "taylor_se_sr": 0.0178,
-            "boot_se_sr": 0.0188
+            "fixed_ref_taylor_se_sr": 0.0178,
+            "full_reest_taylor_se_sr": 0.0184,
+            "boot_se_sr": 0.0188,
+            "boot_pct95_ci_sr": [
+              0.1224,
+              0.1959
+            ]
           },
           {
             "group": "POV: Poor/Negative (<100% FPL)",
             "weighted_pop_millions": 36.51,
             "crude": 8349.2233,
             "direct_std": 7812.9579,
-            "taylor_se_direct": 490.8999,
+            "fixed_ref_taylor_se_direct": 490.8999,
+            "full_reest_taylor_se_direct": 489.5648,
             "boot_se_direct": 495.9355,
-            "fay_feuer_ci95": [
-              6880.3504,
-              8804.0649
+            "boot_pct95_ci_direct": [
+              6837.5868,
+              8782.0826
+            ],
+            "normal_ci95_direct": [
+              6840.9422,
+              8784.9736
             ],
             "indirect_sr": 0.9325,
             "indirect_rate": 7785.1753,
-            "taylor_se_sr": 0.0648,
-            "boot_se_sr": 0.0609
+            "fixed_ref_taylor_se_sr": 0.0648,
+            "full_reest_taylor_se_sr": 0.0607,
+            "boot_se_sr": 0.0609,
+            "boot_pct95_ci_sr": [
+              0.8194,
+              1.0577
+            ]
           },
           {
             "group": "POV: Near Poor (100-124% FPL)",
             "weighted_pop_millions": 12.09,
             "crude": 8005.9043,
             "direct_std": 6878.8586,
-            "taylor_se_direct": 616.378,
+            "fixed_ref_taylor_se_direct": 616.378,
+            "full_reest_taylor_se_direct": 614.3135,
             "boot_se_direct": 629.3783,
-            "fay_feuer_ci95": [
-              5723.9109,
-              8138.4569
+            "boot_pct95_ci_direct": [
+              5735.3787,
+              8157.8806
+            ],
+            "normal_ci95_direct": [
+              5645.2998,
+              8112.4175
             ],
             "indirect_sr": 0.8657,
             "indirect_rate": 7227.5032,
-            "taylor_se_sr": 0.0755,
-            "boot_se_sr": 0.0746
+            "fixed_ref_taylor_se_sr": 0.0755,
+            "full_reest_taylor_se_sr": 0.0746,
+            "boot_se_sr": 0.0746,
+            "boot_pct95_ci_sr": [
+              0.7217,
+              1.0145
+            ]
           },
           {
             "group": "POV: Low Income (125-199% FPL)",
             "weighted_pop_millions": 40.25,
             "crude": 7297.6948,
             "direct_std": 6742.6121,
-            "taylor_se_direct": 393.981,
+            "fixed_ref_taylor_se_direct": 393.981,
+            "full_reest_taylor_se_direct": 411.1023,
             "boot_se_direct": 419.9821,
-            "fay_feuer_ci95": [
-              5992.4537,
-              7536.4567
+            "boot_pct95_ci_direct": [
+              5940.2267,
+              7586.6123
+            ],
+            "normal_ci95_direct": [
+              5919.4623,
+              7565.7619
             ],
             "indirect_sr": 0.8268,
             "indirect_rate": 6902.837,
-            "taylor_se_sr": 0.0519,
-            "boot_se_sr": 0.0533
+            "fixed_ref_taylor_se_sr": 0.0519,
+            "full_reest_taylor_se_sr": 0.0521,
+            "boot_se_sr": 0.0533,
+            "boot_pct95_ci_sr": [
+              0.7282,
+              0.9305
+            ]
           },
           {
             "group": "POV: Middle Income (200-399% FPL)",
             "weighted_pop_millions": 94.94,
             "crude": 8002.4613,
             "direct_std": 8265.4647,
-            "taylor_se_direct": 483.9513,
+            "fixed_ref_taylor_se_direct": 483.9513,
+            "full_reest_taylor_se_direct": 497.6791,
             "boot_se_direct": 527.28,
-            "fay_feuer_ci95": [
-              7344.0544,
-              9240.6268
+            "boot_pct95_ci_direct": [
+              7294.9753,
+              9290.7091
+            ],
+            "normal_ci95_direct": [
+              7232.0148,
+              9298.9146
             ],
             "indirect_sr": 0.9869,
             "indirect_rate": 8239.712,
-            "taylor_se_sr": 0.0606,
-            "boot_se_sr": 0.0484
+            "fixed_ref_taylor_se_sr": 0.0606,
+            "full_reest_taylor_se_sr": 0.046,
+            "boot_se_sr": 0.0484,
+            "boot_pct95_ci_sr": [
+              0.8932,
+              1.0788
+            ]
           },
           {
             "group": "POV: High Income (>=400% FPL)",
             "weighted_pop_millions": 155.07,
             "crude": 8860.3518,
             "direct_std": 9079.1114,
-            "taylor_se_direct": 298.9823,
+            "fixed_ref_taylor_se_direct": 298.9823,
+            "full_reest_taylor_se_direct": 308.0703,
             "boot_se_direct": 301.555,
-            "fay_feuer_ci95": [
-              8502.4974,
-              9674.4633
+            "boot_pct95_ci_direct": [
+              8495.5242,
+              9670.267
+            ],
+            "normal_ci95_direct": [
+              8488.0745,
+              9670.1483
             ],
             "indirect_sr": 1.0859,
             "indirect_rate": 9065.942,
-            "taylor_se_sr": 0.0337,
-            "boot_se_sr": 0.0256
+            "fixed_ref_taylor_se_sr": 0.0337,
+            "full_reest_taylor_se_sr": 0.0256,
+            "boot_se_sr": 0.0256,
+            "boot_pct95_ci_sr": [
+              1.0367,
+              1.1356
+            ]
           },
           {
             "group": "REG: Northeast",
             "weighted_pop_millions": 57.12,
             "crude": 9439.7231,
             "direct_std": 9283.9374,
-            "taylor_se_direct": 419.7017,
+            "fixed_ref_taylor_se_direct": 419.7017,
+            "full_reest_taylor_se_direct": 426.8855,
             "boot_se_direct": 433.5312,
-            "fay_feuer_ci95": [
-              8479.453,
-              10124.4468
+            "boot_pct95_ci_direct": [
+              8466.5247,
+              10155.5091
+            ],
+            "normal_ci95_direct": [
+              8434.2319,
+              10133.6429
             ],
             "indirect_sr": 1.1175,
             "indirect_rate": 9329.5559,
-            "taylor_se_sr": 0.0504,
-            "boot_se_sr": 0.0484
+            "fixed_ref_taylor_se_sr": 0.0504,
+            "full_reest_taylor_se_sr": 0.0485,
+            "boot_se_sr": 0.0484,
+            "boot_pct95_ci_sr": [
+              1.0225,
+              1.2157
+            ]
           },
           {
             "group": "REG: Midwest",
             "weighted_pop_millions": 69.48,
             "crude": 9496.1352,
             "direct_std": 9589.3686,
-            "taylor_se_direct": 412.9612,
+            "fixed_ref_taylor_se_direct": 412.9612,
+            "full_reest_taylor_se_direct": 430.6401,
             "boot_se_direct": 431.6513,
-            "fay_feuer_ci95": [
-              8796.9531,
-              10415.5563
+            "boot_pct95_ci_direct": [
+              8741.9832,
+              10389.0512
+            ],
+            "normal_ci95_direct": [
+              8743.3476,
+              10435.3896
             ],
             "indirect_sr": 1.1425,
             "indirect_rate": 9538.4643,
-            "taylor_se_sr": 0.0484,
-            "boot_se_sr": 0.0454
+            "fixed_ref_taylor_se_sr": 0.0484,
+            "full_reest_taylor_se_sr": 0.0452,
+            "boot_se_sr": 0.0454,
+            "boot_pct95_ci_sr": [
+              1.0554,
+              1.2274
+            ]
           },
           {
             "group": "REG: South",
             "weighted_pop_millions": 132.09,
             "crude": 7063.2919,
             "direct_std": 7010.2666,
-            "taylor_se_direct": 256.1663,
+            "fixed_ref_taylor_se_direct": 256.1663,
+            "full_reest_taylor_se_direct": 265.0919,
             "boot_se_direct": 266.1339,
-            "fay_feuer_ci95": [
-              6517.114,
-              7521.2381
+            "boot_pct95_ci_direct": [
+              6493.0592,
+              7517.9573
+            ],
+            "normal_ci95_direct": [
+              6488.6538,
+              7531.8795
             ],
             "indirect_sr": 0.8407,
             "indirect_rate": 7018.4766,
-            "taylor_se_sr": 0.0314,
-            "boot_se_sr": 0.0269
+            "fixed_ref_taylor_se_sr": 0.0314,
+            "full_reest_taylor_se_sr": 0.0268,
+            "boot_se_sr": 0.0269,
+            "boot_pct95_ci_sr": [
+              0.7906,
+              0.8943
+            ]
           },
           {
             "group": "REG: West",
             "weighted_pop_millions": 80.18,
             "crude": 8695.2794,
             "direct_std": 8755.5793,
-            "taylor_se_direct": 553.1913,
+            "fixed_ref_taylor_se_direct": 553.1913,
+            "full_reest_taylor_se_direct": 559.2351,
             "boot_se_direct": 561.9462,
-            "fay_feuer_ci95": [
-              7704.8185,
-              9872.6181
+            "boot_pct95_ci_direct": [
+              7738.1393,
+              9903.6657
+            ],
+            "normal_ci95_direct": [
+              7654.1851,
+              9856.9735
             ],
             "indirect_sr": 1.0575,
             "indirect_rate": 8828.4764,
-            "taylor_se_sr": 0.0725,
-            "boot_se_sr": 0.0552
+            "fixed_ref_taylor_se_sr": 0.0725,
+            "full_reest_taylor_se_sr": 0.0559,
+            "boot_se_sr": 0.0552,
+            "boot_pct95_ci_sr": [
+              0.958,
+              1.1668
+            ]
           }
         ],
         "TOTSLF24": [
@@ -523,192 +671,312 @@
             "weighted_pop_millions": 219.58,
             "crude": 1288.1196,
             "direct_std": 1341.3731,
-            "taylor_se_direct": 49.8378,
+            "fixed_ref_taylor_se_direct": 49.8378,
+            "full_reest_taylor_se_direct": 50.3722,
             "boot_se_direct": 51.4176,
-            "fay_feuer_ci95": [
-              1245.4583,
-              1440.8839
+            "boot_pct95_ci_direct": [
+              1237.762,
+              1437.8524
+            ],
+            "normal_ci95_direct": [
+              1240.5965,
+              1442.1498
             ],
             "indirect_sr": 1.1972,
             "indirect_rate": 1338.6954,
-            "taylor_se_sr": 0.0428,
-            "boot_se_sr": 0.0183
+            "fixed_ref_taylor_se_sr": 0.0428,
+            "full_reest_taylor_se_sr": 0.0184,
+            "boot_se_sr": 0.0183,
+            "boot_pct95_ci_sr": [
+              1.1608,
+              1.2308
+            ]
           },
           {
             "group": "INS: Public Only",
             "weighted_pop_millions": 97.49,
             "crude": 873.7361,
             "direct_std": 670.9949,
-            "taylor_se_direct": 33.2181,
+            "fixed_ref_taylor_se_direct": 33.2181,
+            "full_reest_taylor_se_direct": 35.4643,
             "boot_se_direct": 35.3591,
-            "fay_feuer_ci95": [
-              607.46,
-              737.733
+            "boot_pct95_ci_direct": [
+              600.2289,
+              740.2202
+            ],
+            "normal_ci95_direct": [
+              601.6922,
+              740.2975
             ],
             "indirect_sr": 0.6995,
             "indirect_rate": 782.1479,
-            "taylor_se_sr": 0.0385,
-            "boot_se_sr": 0.0317
+            "fixed_ref_taylor_se_sr": 0.0385,
+            "full_reest_taylor_se_sr": 0.0318,
+            "boot_se_sr": 0.0317,
+            "boot_pct95_ci_sr": [
+              0.6406,
+              0.7659
+            ]
           },
           {
             "group": "INS: Uninsured",
             "weighted_pop_millions": 21.8,
             "crude": 500.1363,
             "direct_std": 581.3059,
-            "taylor_se_direct": 77.5671,
+            "fixed_ref_taylor_se_direct": 77.5671,
+            "full_reest_taylor_se_direct": 77.5638,
             "boot_se_direct": 81.1475,
-            "fay_feuer_ci95": [
-              439.3044,
-              742.9759
+            "boot_pct95_ci_direct": [
+              432.5663,
+              746.7827
+            ],
+            "normal_ci95_direct": [
+              422.2598,
+              740.352
             ],
             "indirect_sr": 0.522,
             "indirect_rate": 583.6663,
-            "taylor_se_sr": 0.0684,
-            "boot_se_sr": 0.0698
+            "fixed_ref_taylor_se_sr": 0.0684,
+            "full_reest_taylor_se_sr": 0.0682,
+            "boot_se_sr": 0.0698,
+            "boot_pct95_ci_sr": [
+              0.392,
+              0.6637
+            ]
           },
           {
             "group": "POV: Poor/Negative (<100% FPL)",
             "weighted_pop_millions": 36.51,
             "crude": 437.1705,
             "direct_std": 501.4061,
-            "taylor_se_direct": 54.6296,
+            "fixed_ref_taylor_se_direct": 54.6296,
+            "full_reest_taylor_se_direct": 54.7849,
             "boot_se_direct": 56.2673,
-            "fay_feuer_ci95": [
-              400.078,
-              614.0874
+            "boot_pct95_ci_direct": [
+              394.7337,
+              615.0816
+            ],
+            "normal_ci95_direct": [
+              391.1243,
+              611.688
             ],
             "indirect_sr": 0.396,
             "indirect_rate": 442.8638,
-            "taylor_se_sr": 0.0345,
-            "boot_se_sr": 0.0329
+            "fixed_ref_taylor_se_sr": 0.0345,
+            "full_reest_taylor_se_sr": 0.033,
+            "boot_se_sr": 0.0329,
+            "boot_pct95_ci_sr": [
+              0.3344,
+              0.4595
+            ]
           },
           {
             "group": "POV: Near Poor (100-124% FPL)",
             "weighted_pop_millions": 12.09,
             "crude": 470.8566,
             "direct_std": 484.9783,
-            "taylor_se_direct": 89.9041,
+            "fixed_ref_taylor_se_direct": 89.9041,
+            "full_reest_taylor_se_direct": 89.4466,
             "boot_se_direct": 97.4977,
-            "fay_feuer_ci95": [
-              325.0431,
-              676.4915
+            "boot_pct95_ci_direct": [
+              328.286,
+              701.7972
+            ],
+            "normal_ci95_direct": [
+              293.8863,
+              676.0703
             ],
             "indirect_sr": 0.4101,
             "indirect_rate": 458.5267,
-            "taylor_se_sr": 0.0585,
-            "boot_se_sr": 0.0619
+            "fixed_ref_taylor_se_sr": 0.0585,
+            "full_reest_taylor_se_sr": 0.0592,
+            "boot_se_sr": 0.0619,
+            "boot_pct95_ci_sr": [
+              0.3013,
+              0.5425
+            ]
           },
           {
             "group": "POV: Low Income (125-199% FPL)",
             "weighted_pop_millions": 40.25,
             "crude": 846.1028,
             "direct_std": 805.3429,
-            "taylor_se_direct": 81.2065,
+            "fixed_ref_taylor_se_direct": 81.2065,
+            "full_reest_taylor_se_direct": 82.5385,
             "boot_se_direct": 83.4319,
-            "fay_feuer_ci95": [
-              654.0727,
-              972.2009
+            "boot_pct95_ci_direct": [
+              645.1419,
+              967.1763
+            ],
+            "normal_ci95_direct": [
+              641.8193,
+              968.8665
             ],
             "indirect_sr": 0.7547,
             "indirect_rate": 843.8812,
-            "taylor_se_sr": 0.0838,
-            "boot_se_sr": 0.0764
+            "fixed_ref_taylor_se_sr": 0.0838,
+            "full_reest_taylor_se_sr": 0.0766,
+            "boot_se_sr": 0.0764,
+            "boot_pct95_ci_sr": [
+              0.6074,
+              0.9014
+            ]
           },
           {
             "group": "POV: Middle Income (200-399% FPL)",
             "weighted_pop_millions": 94.94,
             "crude": 954.7035,
             "direct_std": 984.431,
-            "taylor_se_direct": 53.1226,
+            "fixed_ref_taylor_se_direct": 53.1226,
+            "full_reest_taylor_se_direct": 53.4718,
             "boot_se_direct": 53.3983,
-            "fay_feuer_ci95": [
-              883.0537,
-              1091.3259
+            "boot_pct95_ci_direct": [
+              881.1225,
+              1086.9398
+            ],
+            "normal_ci95_direct": [
+              879.7723,
+              1089.0896
             ],
             "indirect_sr": 0.8808,
             "indirect_rate": 984.9382,
-            "taylor_se_sr": 0.0473,
-            "boot_se_sr": 0.0414
+            "fixed_ref_taylor_se_sr": 0.0473,
+            "full_reest_taylor_se_sr": 0.041,
+            "boot_se_sr": 0.0414,
+            "boot_pct95_ci_sr": [
+              0.8024,
+              0.9623
+            ]
           },
           {
             "group": "POV: High Income (>=400% FPL)",
             "weighted_pop_millions": 155.07,
             "crude": 1499.798,
             "direct_std": 1495.4738,
-            "taylor_se_direct": 58.1467,
+            "fixed_ref_taylor_se_direct": 58.1467,
+            "full_reest_taylor_se_direct": 58.5591,
             "boot_se_direct": 59.5069,
-            "fay_feuer_ci95": [
-              1383.6647,
-              1611.6538
+            "boot_pct95_ci_direct": [
+              1379.404,
+              1617.0484
+            ],
+            "normal_ci95_direct": [
+              1378.8425,
+              1612.1052
             ],
             "indirect_sr": 1.3162,
             "indirect_rate": 1471.775,
-            "taylor_se_sr": 0.0509,
-            "boot_se_sr": 0.0291
+            "fixed_ref_taylor_se_sr": 0.0509,
+            "full_reest_taylor_se_sr": 0.0294,
+            "boot_se_sr": 0.0291,
+            "boot_pct95_ci_sr": [
+              1.2627,
+              1.3732
+            ]
           },
           {
             "group": "REG: Northeast",
             "weighted_pop_millions": 57.12,
             "crude": 1109.8723,
             "direct_std": 1089.4227,
-            "taylor_se_direct": 76.7708,
+            "fixed_ref_taylor_se_direct": 76.7708,
+            "full_reest_taylor_se_direct": 77.4716,
             "boot_se_direct": 79.9833,
-            "fay_feuer_ci95": [
-              944.1423,
-              1245.0358
+            "boot_pct95_ci_direct": [
+              946.5688,
+              1260.9971
+            ],
+            "normal_ci95_direct": [
+              932.6583,
+              1246.1871
             ],
             "indirect_sr": 0.9714,
             "indirect_rate": 1086.214,
-            "taylor_se_sr": 0.0665,
-            "boot_se_sr": 0.0636
+            "fixed_ref_taylor_se_sr": 0.0665,
+            "full_reest_taylor_se_sr": 0.0627,
+            "boot_se_sr": 0.0636,
+            "boot_pct95_ci_sr": [
+              0.854,
+              1.1098
+            ]
           },
           {
             "group": "REG: Midwest",
             "weighted_pop_millions": 69.48,
             "crude": 1220.8863,
             "direct_std": 1220.8942,
-            "taylor_se_direct": 71.396,
+            "fixed_ref_taylor_se_direct": 71.396,
+            "full_reest_taylor_se_direct": 71.8943,
             "boot_se_direct": 72.6785,
-            "fay_feuer_ci95": [
-              1084.956,
-              1364.8278
+            "boot_pct95_ci_direct": [
+              1084.9948,
+              1356.8313
+            ],
+            "normal_ci95_direct": [
+              1078.4469,
+              1363.3415
             ],
             "indirect_sr": 1.0889,
             "indirect_rate": 1217.6111,
-            "taylor_se_sr": 0.0639,
-            "boot_se_sr": 0.0589
+            "fixed_ref_taylor_se_sr": 0.0639,
+            "full_reest_taylor_se_sr": 0.0582,
+            "boot_se_sr": 0.0589,
+            "boot_pct95_ci_sr": [
+              0.9724,
+              1.1986
+            ]
           },
           {
             "group": "REG: South",
             "weighted_pop_millions": 132.09,
             "crude": 1006.0373,
             "direct_std": 1009.3611,
-            "taylor_se_direct": 55.6518,
+            "fixed_ref_taylor_se_direct": 55.6518,
+            "full_reest_taylor_se_direct": 56.7717,
             "boot_se_direct": 56.3453,
-            "fay_feuer_ci95": [
-              903.2204,
-              1121.4016
+            "boot_pct95_ci_direct": [
+              898.9425,
+              1118.6528
+            ],
+            "normal_ci95_direct": [
+              898.9265,
+              1119.7958
             ],
             "indirect_sr": 0.9012,
             "indirect_rate": 1007.7507,
-            "taylor_se_sr": 0.0507,
-            "boot_se_sr": 0.041
+            "fixed_ref_taylor_se_sr": 0.0507,
+            "full_reest_taylor_se_sr": 0.0402,
+            "boot_se_sr": 0.041,
+            "boot_pct95_ci_sr": [
+              0.8211,
+              0.9796
+            ]
           },
           {
             "group": "REG: West",
             "weighted_pop_millions": 80.18,
             "crude": 1220.0144,
             "direct_std": 1235.2495,
-            "taylor_se_direct": 83.6446,
+            "fixed_ref_taylor_se_direct": 83.6446,
+            "full_reest_taylor_se_direct": 83.9951,
             "boot_se_direct": 87.0874,
-            "fay_feuer_ci95": [
-              1076.7379,
-              1404.5752
+            "boot_pct95_ci_direct": [
+              1063.946,
+              1403.8254
+            ],
+            "normal_ci95_direct": [
+              1064.5613,
+              1405.9377
             ],
             "indirect_sr": 1.1077,
             "indirect_rate": 1238.653,
-            "taylor_se_sr": 0.0757,
-            "boot_se_sr": 0.0643
+            "fixed_ref_taylor_se_sr": 0.0757,
+            "full_reest_taylor_se_sr": 0.0634,
+            "boot_se_sr": 0.0643,
+            "boot_pct95_ci_sr": [
+              0.9804,
+              1.2322
+            ]
           }
         ],
         "OBTOTV24": [
@@ -717,192 +985,312 @@
             "weighted_pop_millions": 219.58,
             "crude": 7.4432,
             "direct_std": 7.7796,
-            "taylor_se_direct": 0.1901,
+            "fixed_ref_taylor_se_direct": 0.1901,
+            "full_reest_taylor_se_direct": 0.1954,
             "boot_se_direct": 0.1993,
-            "fay_feuer_ci95": [
-              7.4114,
-              8.2844
+            "boot_pct95_ci_direct": [
+              7.3895,
+              8.1733
+            ],
+            "normal_ci95_direct": [
+              7.389,
+              8.1701
             ],
             "indirect_sr": 1.0952,
             "indirect_rate": 7.7883,
-            "taylor_se_sr": 0.0263,
-            "boot_se_sr": 0.0134
+            "fixed_ref_taylor_se_sr": 0.0263,
+            "full_reest_taylor_se_sr": 0.0133,
+            "boot_se_sr": 0.0134,
+            "boot_pct95_ci_sr": [
+              1.0691,
+              1.1213
+            ]
           },
           {
             "group": "INS: Public Only",
             "weighted_pop_millions": 97.49,
             "crude": 7.652,
             "direct_std": 6.6383,
-            "taylor_se_direct": 0.2431,
+            "fixed_ref_taylor_se_direct": 0.2431,
+            "full_reest_taylor_se_direct": 0.2484,
             "boot_se_direct": 0.2445,
-            "fay_feuer_ci95": [
-              6.1703,
-              7.2434
+            "boot_pct95_ci_direct": [
+              6.1916,
+              7.1546
+            ],
+            "normal_ci95_direct": [
+              6.1592,
+              7.1175
             ],
             "indirect_sr": 0.9508,
             "indirect_rate": 6.7617,
-            "taylor_se_sr": 0.0294,
-            "boot_se_sr": 0.0226
+            "fixed_ref_taylor_se_sr": 0.0294,
+            "full_reest_taylor_se_sr": 0.0225,
+            "boot_se_sr": 0.0226,
+            "boot_pct95_ci_sr": [
+              0.9073,
+              0.9953
+            ]
           },
           {
             "group": "INS: Uninsured",
             "weighted_pop_millions": 21.8,
             "crude": 1.3543,
             "direct_std": 1.3818,
-            "taylor_se_direct": 0.1922,
+            "fixed_ref_taylor_se_direct": 0.1922,
+            "full_reest_taylor_se_direct": 0.1921,
             "boot_se_direct": 0.2013,
-            "fay_feuer_ci95": [
-              1.031,
-              1.9132
+            "boot_pct95_ci_direct": [
+              1.0104,
+              1.8083
+            ],
+            "normal_ci95_direct": [
+              0.9872,
+              1.7764
             ],
             "indirect_sr": 0.2221,
             "indirect_rate": 1.5793,
-            "taylor_se_sr": 0.0353,
-            "boot_se_sr": 0.0352
+            "fixed_ref_taylor_se_sr": 0.0353,
+            "full_reest_taylor_se_sr": 0.0344,
+            "boot_se_sr": 0.0352,
+            "boot_pct95_ci_sr": [
+              0.1559,
+              0.292
+            ]
           },
           {
             "group": "POV: Poor/Negative (<100% FPL)",
             "weighted_pop_millions": 36.51,
             "crude": 6.332,
             "direct_std": 5.9873,
-            "taylor_se_direct": 0.441,
+            "fixed_ref_taylor_se_direct": 0.441,
+            "full_reest_taylor_se_direct": 0.4399,
             "boot_se_direct": 0.4383,
-            "fay_feuer_ci95": [
-              5.154,
-              6.9886
+            "boot_pct95_ci_direct": [
+              5.1843,
+              6.8643
+            ],
+            "normal_ci95_direct": [
+              5.1281,
+              6.8464
             ],
             "indirect_sr": 0.8539,
             "indirect_rate": 6.0727,
-            "taylor_se_sr": 0.0645,
-            "boot_se_sr": 0.0574
+            "fixed_ref_taylor_se_sr": 0.0645,
+            "full_reest_taylor_se_sr": 0.058,
+            "boot_se_sr": 0.0574,
+            "boot_pct95_ci_sr": [
+              0.7489,
+              0.9669
+            ]
           },
           {
             "group": "POV: Near Poor (100-124% FPL)",
             "weighted_pop_millions": 12.09,
             "crude": 5.3258,
             "direct_std": 4.9184,
-            "taylor_se_direct": 0.3747,
+            "fixed_ref_taylor_se_direct": 0.3747,
+            "full_reest_taylor_se_direct": 0.3751,
             "boot_se_direct": 0.3822,
-            "fay_feuer_ci95": [
-              4.2115,
-              5.7892
+            "boot_pct95_ci_direct": [
+              4.2126,
+              5.7065
+            ],
+            "normal_ci95_direct": [
+              4.1694,
+              5.6674
             ],
             "indirect_sr": 0.7155,
             "indirect_rate": 5.0885,
-            "taylor_se_sr": 0.0555,
-            "boot_se_sr": 0.0549
+            "fixed_ref_taylor_se_sr": 0.0555,
+            "full_reest_taylor_se_sr": 0.056,
+            "boot_se_sr": 0.0549,
+            "boot_pct95_ci_sr": [
+              0.6127,
+              0.8267
+            ]
           },
           {
             "group": "POV: Low Income (125-199% FPL)",
             "weighted_pop_millions": 40.25,
             "crude": 5.6399,
             "direct_std": 5.3001,
-            "taylor_se_direct": 0.284,
+            "fixed_ref_taylor_se_direct": 0.284,
+            "full_reest_taylor_se_direct": 0.2916,
             "boot_se_direct": 0.2892,
-            "fay_feuer_ci95": [
-              4.758,
-              5.9871
+            "boot_pct95_ci_direct": [
+              4.7559,
+              5.8771
+            ],
+            "normal_ci95_direct": [
+              4.7334,
+              5.8669
             ],
             "indirect_sr": 0.7637,
             "indirect_rate": 5.4308,
-            "taylor_se_sr": 0.0408,
-            "boot_se_sr": 0.0395
+            "fixed_ref_taylor_se_sr": 0.0408,
+            "full_reest_taylor_se_sr": 0.0402,
+            "boot_se_sr": 0.0395,
+            "boot_pct95_ci_sr": [
+              0.6888,
+              0.8431
+            ]
           },
           {
             "group": "POV: Middle Income (200-399% FPL)",
             "weighted_pop_millions": 94.94,
             "crude": 6.3942,
             "direct_std": 6.5298,
-            "taylor_se_direct": 0.2398,
+            "fixed_ref_taylor_se_direct": 0.2398,
+            "full_reest_taylor_se_direct": 0.2453,
             "boot_se_direct": 0.2461,
-            "fay_feuer_ci95": [
-              6.0683,
-              7.1287
+            "boot_pct95_ci_direct": [
+              6.0371,
+              6.9952
+            ],
+            "normal_ci95_direct": [
+              6.0475,
+              7.0122
             ],
             "indirect_sr": 0.9178,
             "indirect_rate": 6.527,
-            "taylor_se_sr": 0.0343,
-            "boot_se_sr": 0.0288
+            "fixed_ref_taylor_se_sr": 0.0343,
+            "full_reest_taylor_se_sr": 0.0289,
+            "boot_se_sr": 0.0288,
+            "boot_pct95_ci_sr": [
+              0.8614,
+              0.9744
+            ]
           },
           {
             "group": "POV: High Income (>=400% FPL)",
             "weighted_pop_millions": 155.07,
             "crude": 8.2555,
             "direct_std": 8.4122,
-            "taylor_se_direct": 0.2474,
+            "fixed_ref_taylor_se_direct": 0.2474,
+            "full_reest_taylor_se_direct": 0.2513,
             "boot_se_direct": 0.2596,
-            "fay_feuer_ci95": [
-              7.9343,
-              9.0234
+            "boot_pct95_ci_direct": [
+              7.9405,
+              8.9368
+            ],
+            "normal_ci95_direct": [
+              7.9033,
+              8.9211
             ],
             "indirect_sr": 1.174,
             "indirect_rate": 8.3493,
-            "taylor_se_sr": 0.0319,
-            "boot_se_sr": 0.0217
+            "fixed_ref_taylor_se_sr": 0.0319,
+            "full_reest_taylor_se_sr": 0.0214,
+            "boot_se_sr": 0.0217,
+            "boot_pct95_ci_sr": [
+              1.1334,
+              1.2187
+            ]
           },
           {
             "group": "REG: Northeast",
             "weighted_pop_millions": 57.12,
             "crude": 8.267,
             "direct_std": 8.1856,
-            "taylor_se_direct": 0.3564,
+            "fixed_ref_taylor_se_direct": 0.3564,
+            "full_reest_taylor_se_direct": 0.3616,
             "boot_se_direct": 0.3607,
-            "fay_feuer_ci95": [
-              7.5019,
-              9.0092
+            "boot_pct95_ci_direct": [
+              7.5018,
+              8.9161
+            ],
+            "normal_ci95_direct": [
+              7.4786,
+              8.8926
             ],
             "indirect_sr": 1.149,
             "indirect_rate": 8.1711,
-            "taylor_se_sr": 0.0493,
-            "boot_se_sr": 0.0453
+            "fixed_ref_taylor_se_sr": 0.0493,
+            "full_reest_taylor_se_sr": 0.0453,
+            "boot_se_sr": 0.0453,
+            "boot_pct95_ci_sr": [
+              1.0618,
+              1.2387
+            ]
           },
           {
             "group": "REG: Midwest",
             "weighted_pop_millions": 69.48,
             "crude": 7.3134,
             "direct_std": 7.3183,
-            "taylor_se_direct": 0.2696,
+            "fixed_ref_taylor_se_direct": 0.2696,
+            "full_reest_taylor_se_direct": 0.2729,
             "boot_se_direct": 0.2832,
-            "fay_feuer_ci95": [
-              6.7995,
-              7.9732
+            "boot_pct95_ci_direct": [
+              6.7804,
+              7.8784
+            ],
+            "normal_ci95_direct": [
+              6.7634,
+              7.8733
             ],
             "indirect_sr": 1.0275,
             "indirect_rate": 7.3075,
-            "taylor_se_sr": 0.0375,
-            "boot_se_sr": 0.037
+            "fixed_ref_taylor_se_sr": 0.0375,
+            "full_reest_taylor_se_sr": 0.0358,
+            "boot_se_sr": 0.037,
+            "boot_pct95_ci_sr": [
+              0.9573,
+              1.1023
+            ]
           },
           {
             "group": "REG: South",
             "weighted_pop_millions": 132.09,
             "crude": 6.4664,
             "direct_std": 6.457,
-            "taylor_se_direct": 0.2651,
+            "fixed_ref_taylor_se_direct": 0.2651,
+            "full_reest_taylor_se_direct": 0.2664,
             "boot_se_direct": 0.2732,
-            "fay_feuer_ci95": [
-              5.9478,
-              7.1047
+            "boot_pct95_ci_direct": [
+              5.9233,
+              6.9806
+            ],
+            "normal_ci95_direct": [
+              5.9215,
+              6.9925
             ],
             "indirect_sr": 0.9074,
             "indirect_rate": 6.4532,
-            "taylor_se_sr": 0.0376,
-            "boot_se_sr": 0.0285
+            "fixed_ref_taylor_se_sr": 0.0376,
+            "full_reest_taylor_se_sr": 0.0279,
+            "boot_se_sr": 0.0285,
+            "boot_pct95_ci_sr": [
+              0.852,
+              0.9633
+            ]
           },
           {
             "group": "REG: West",
             "weighted_pop_millions": 80.18,
             "crude": 7.1763,
             "direct_std": 7.2655,
-            "taylor_se_direct": 0.2914,
+            "fixed_ref_taylor_se_direct": 0.2914,
+            "full_reest_taylor_se_direct": 0.2926,
             "boot_se_direct": 0.2961,
-            "fay_feuer_ci95": [
-              6.7056,
-              7.9628
+            "boot_pct95_ci_direct": [
+              6.6885,
+              7.8693
+            ],
+            "normal_ci95_direct": [
+              6.6852,
+              7.8458
             ],
             "indirect_sr": 1.0218,
             "indirect_rate": 7.2667,
-            "taylor_se_sr": 0.0416,
-            "boot_se_sr": 0.0375
+            "fixed_ref_taylor_se_sr": 0.0416,
+            "full_reest_taylor_se_sr": 0.0363,
+            "boot_se_sr": 0.0375,
+            "boot_pct95_ci_sr": [
+              0.949,
+              1.0961
+            ]
           }
         ],
         "ERTOT24": [
@@ -911,199 +1299,322 @@
             "weighted_pop_millions": 219.58,
             "crude": 0.1594,
             "direct_std": 0.1726,
-            "taylor_se_direct": 0.0064,
+            "fixed_ref_taylor_se_direct": 0.0064,
+            "full_reest_taylor_se_direct": 0.0065,
             "boot_se_direct": 0.0065,
-            "fay_feuer_ci95": [
-              0.1603,
-              0.4619
+            "boot_pct95_ci_direct": [
+              0.1601,
+              0.1856
+            ],
+            "normal_ci95_direct": [
+              0.1599,
+              0.1854
             ],
             "indirect_sr": 0.858,
             "indirect_rate": 0.1723,
-            "taylor_se_sr": 0.0317,
-            "boot_se_sr": 0.0212
+            "fixed_ref_taylor_se_sr": 0.0317,
+            "full_reest_taylor_se_sr": 0.0214,
+            "boot_se_sr": 0.0212,
+            "boot_pct95_ci_sr": [
+              0.8155,
+              0.8983
+            ]
           },
           {
             "group": "INS: Public Only",
             "weighted_pop_millions": 97.49,
             "crude": 0.3193,
             "direct_std": 0.2892,
-            "taylor_se_direct": 0.0141,
+            "fixed_ref_taylor_se_direct": 0.0141,
+            "full_reest_taylor_se_direct": 0.0141,
             "boot_se_direct": 0.0139,
-            "fay_feuer_ci95": [
-              0.2623,
-              0.5728
+            "boot_pct95_ci_direct": [
+              0.2631,
+              0.3167
+            ],
+            "normal_ci95_direct": [
+              0.2619,
+              0.3165
             ],
             "indirect_sr": 1.3318,
             "indirect_rate": 0.2675,
-            "taylor_se_sr": 0.05,
-            "boot_se_sr": 0.0348
+            "fixed_ref_taylor_se_sr": 0.05,
+            "full_reest_taylor_se_sr": 0.0353,
+            "boot_se_sr": 0.0348,
+            "boot_pct95_ci_sr": [
+              1.2646,
+              1.3993
+            ]
           },
           {
             "group": "INS: Uninsured",
             "weighted_pop_millions": 21.8,
             "crude": 0.0886,
             "direct_std": 0.1002,
-            "taylor_se_direct": 0.0187,
+            "fixed_ref_taylor_se_direct": 0.0187,
+            "full_reest_taylor_se_direct": 0.0187,
             "boot_se_direct": 0.0201,
-            "fay_feuer_ci95": [
-              0.067,
-              0.4031
+            "boot_pct95_ci_direct": [
+              0.0623,
+              0.1398
+            ],
+            "normal_ci95_direct": [
+              0.0608,
+              0.1396
             ],
             "indirect_sr": 0.4958,
             "indirect_rate": 0.0996,
-            "taylor_se_sr": 0.0652,
-            "boot_se_sr": 0.0687
+            "fixed_ref_taylor_se_sr": 0.0652,
+            "full_reest_taylor_se_sr": 0.0661,
+            "boot_se_sr": 0.0687,
+            "boot_pct95_ci_sr": [
+              0.3699,
+              0.6383
+            ]
           },
           {
             "group": "POV: Poor/Negative (<100% FPL)",
             "weighted_pop_millions": 36.51,
             "crude": 0.2886,
             "direct_std": 0.2588,
-            "taylor_se_direct": 0.0176,
+            "fixed_ref_taylor_se_direct": 0.0176,
+            "full_reest_taylor_se_direct": 0.0174,
             "boot_se_direct": 0.0174,
-            "fay_feuer_ci95": [
-              0.2255,
-              0.5454
+            "boot_pct95_ci_direct": [
+              0.2257,
+              0.2922
+            ],
+            "normal_ci95_direct": [
+              0.2248,
+              0.2929
             ],
             "indirect_sr": 1.2659,
             "indirect_rate": 0.2542,
-            "taylor_se_sr": 0.0843,
-            "boot_se_sr": 0.0797
+            "fixed_ref_taylor_se_sr": 0.0843,
+            "full_reest_taylor_se_sr": 0.0793,
+            "boot_se_sr": 0.0797,
+            "boot_pct95_ci_sr": [
+              1.1079,
+              1.4206
+            ]
           },
           {
             "group": "POV: Near Poor (100-124% FPL)",
             "weighted_pop_millions": 12.09,
             "crude": 0.2937,
             "direct_std": 0.2623,
-            "taylor_se_direct": 0.0304,
+            "fixed_ref_taylor_se_direct": 0.0304,
+            "full_reest_taylor_se_direct": 0.0303,
             "boot_se_direct": 0.032,
-            "fay_feuer_ci95": [
-              0.206,
-              0.5568
+            "boot_pct95_ci_direct": [
+              0.2016,
+              0.3245
+            ],
+            "normal_ci95_direct": [
+              0.1996,
+              0.325
             ],
             "indirect_sr": 1.2878,
             "indirect_rate": 0.2586,
-            "taylor_se_sr": 0.142,
-            "boot_se_sr": 0.138
+            "fixed_ref_taylor_se_sr": 0.142,
+            "full_reest_taylor_se_sr": 0.1352,
+            "boot_se_sr": 0.138,
+            "boot_pct95_ci_sr": [
+              1.0235,
+              1.5611
+            ]
           },
           {
             "group": "POV: Low Income (125-199% FPL)",
             "weighted_pop_millions": 40.25,
             "crude": 0.2742,
             "direct_std": 0.2578,
-            "taylor_se_direct": 0.0189,
+            "fixed_ref_taylor_se_direct": 0.0189,
+            "full_reest_taylor_se_direct": 0.019,
             "boot_se_direct": 0.0199,
-            "fay_feuer_ci95": [
-              0.222,
-              0.5451
+            "boot_pct95_ci_direct": [
+              0.2188,
+              0.2977
+            ],
+            "normal_ci95_direct": [
+              0.2187,
+              0.2968
             ],
             "indirect_sr": 1.2511,
             "indirect_rate": 0.2512,
-            "taylor_se_sr": 0.0854,
-            "boot_se_sr": 0.0832
+            "fixed_ref_taylor_se_sr": 0.0854,
+            "full_reest_taylor_se_sr": 0.0806,
+            "boot_se_sr": 0.0832,
+            "boot_pct95_ci_sr": [
+              1.0963,
+              1.4162
+            ]
           },
           {
             "group": "POV: Middle Income (200-399% FPL)",
             "weighted_pop_millions": 94.94,
             "crude": 0.2012,
             "direct_std": 0.2045,
-            "taylor_se_direct": 0.0098,
+            "fixed_ref_taylor_se_direct": 0.0098,
+            "full_reest_taylor_se_direct": 0.01,
             "boot_se_direct": 0.0098,
-            "fay_feuer_ci95": [
-              0.1857,
-              0.4918
+            "boot_pct95_ci_direct": [
+              0.1856,
+              0.2242
+            ],
+            "normal_ci95_direct": [
+              0.1852,
+              0.2238
             ],
             "indirect_sr": 1.0113,
             "indirect_rate": 0.2031,
-            "taylor_se_sr": 0.0488,
-            "boot_se_sr": 0.0424
+            "fixed_ref_taylor_se_sr": 0.0488,
+            "full_reest_taylor_se_sr": 0.0425,
+            "boot_se_sr": 0.0424,
+            "boot_pct95_ci_sr": [
+              0.9298,
+              1.0942
+            ]
           },
           {
             "group": "POV: High Income (>=400% FPL)",
             "weighted_pop_millions": 155.07,
             "crude": 0.1536,
             "direct_std": 0.1629,
-            "taylor_se_direct": 0.0081,
+            "fixed_ref_taylor_se_direct": 0.0081,
+            "full_reest_taylor_se_direct": 0.0081,
             "boot_se_direct": 0.0083,
-            "fay_feuer_ci95": [
-              0.1474,
-              0.4534
+            "boot_pct95_ci_direct": [
+              0.147,
+              0.1793
+            ],
+            "normal_ci95_direct": [
+              0.1467,
+              0.1791
             ],
             "indirect_sr": 0.8142,
             "indirect_rate": 0.1635,
-            "taylor_se_sr": 0.0397,
-            "boot_se_sr": 0.03
+            "fixed_ref_taylor_se_sr": 0.0397,
+            "full_reest_taylor_se_sr": 0.0295,
+            "boot_se_sr": 0.03,
+            "boot_pct95_ci_sr": [
+              0.7562,
+              0.8722
+            ]
           },
           {
             "group": "REG: Northeast",
             "weighted_pop_millions": 57.12,
             "crude": 0.1967,
             "direct_std": 0.1961,
-            "taylor_se_direct": 0.012,
+            "fixed_ref_taylor_se_direct": 0.012,
+            "full_reest_taylor_se_direct": 0.0122,
             "boot_se_direct": 0.0123,
-            "fay_feuer_ci95": [
-              0.1733,
-              0.4847
+            "boot_pct95_ci_direct": [
+              0.1735,
+              0.22
+            ],
+            "normal_ci95_direct": [
+              0.1719,
+              0.2202
             ],
             "indirect_sr": 0.982,
             "indirect_rate": 0.1972,
-            "taylor_se_sr": 0.0623,
-            "boot_se_sr": 0.057
+            "fixed_ref_taylor_se_sr": 0.0623,
+            "full_reest_taylor_se_sr": 0.0576,
+            "boot_se_sr": 0.057,
+            "boot_pct95_ci_sr": [
+              0.8708,
+              1.0952
+            ]
           },
           {
             "group": "REG: Midwest",
             "weighted_pop_millions": 69.48,
             "crude": 0.2111,
             "direct_std": 0.2133,
-            "taylor_se_direct": 0.0105,
+            "fixed_ref_taylor_se_direct": 0.0105,
+            "full_reest_taylor_se_direct": 0.0105,
             "boot_se_direct": 0.0104,
-            "fay_feuer_ci95": [
-              0.1932,
-              0.5002
+            "boot_pct95_ci_direct": [
+              0.1929,
+              0.2334
+            ],
+            "normal_ci95_direct": [
+              0.193,
+              0.2337
             ],
             "indirect_sr": 1.0607,
             "indirect_rate": 0.213,
-            "taylor_se_sr": 0.0529,
-            "boot_se_sr": 0.0487
+            "fixed_ref_taylor_se_sr": 0.0529,
+            "full_reest_taylor_se_sr": 0.0492,
+            "boot_se_sr": 0.0487,
+            "boot_pct95_ci_sr": [
+              0.9611,
+              1.1577
+            ]
           },
           {
             "group": "REG: South",
             "weighted_pop_millions": 132.09,
             "crude": 0.2065,
             "direct_std": 0.2039,
-            "taylor_se_direct": 0.0091,
+            "fixed_ref_taylor_se_direct": 0.0091,
+            "full_reest_taylor_se_direct": 0.0093,
             "boot_se_direct": 0.0092,
-            "fay_feuer_ci95": [
+            "boot_pct95_ci_direct": [
               0.1864,
-              0.491
+              0.2222
+            ],
+            "normal_ci95_direct": [
+              0.1858,
+              0.222
             ],
             "indirect_sr": 1.0158,
             "indirect_rate": 0.204,
-            "taylor_se_sr": 0.0454,
-            "boot_se_sr": 0.0344
+            "fixed_ref_taylor_se_sr": 0.0454,
+            "full_reest_taylor_se_sr": 0.0348,
+            "boot_se_sr": 0.0344,
+            "boot_pct95_ci_sr": [
+              0.9485,
+              1.0865
+            ]
           },
           {
             "group": "REG: West",
             "weighted_pop_millions": 80.18,
             "crude": 0.1855,
             "direct_std": 0.1873,
-            "taylor_se_direct": 0.0124,
+            "fixed_ref_taylor_se_direct": 0.0124,
+            "full_reest_taylor_se_direct": 0.0124,
             "boot_se_direct": 0.0123,
-            "fay_feuer_ci95": [
-              0.1638,
-              0.4768
+            "boot_pct95_ci_direct": [
+              0.1643,
+              0.2129
+            ],
+            "normal_ci95_direct": [
+              0.1633,
+              0.2113
             ],
             "indirect_sr": 0.9335,
             "indirect_rate": 0.1875,
-            "taylor_se_sr": 0.0616,
-            "boot_se_sr": 0.0526
+            "fixed_ref_taylor_se_sr": 0.0616,
+            "full_reest_taylor_se_sr": 0.0525,
+            "boot_se_sr": 0.0526,
+            "boot_pct95_ci_sr": [
+              0.8317,
+              1.0424
+            ]
           }
         ]
       }
     },
     "cms_hrrp_fy2026": {
+      "err_definition": "Excess Readmission Ratio (ERR) = Predicted Readmission Rate / Expected Readmission Rate (Pred/Exp)",
+      "penalty_caveat": "pct_hospitals_any_err_gt_1 counts hospitals with ERR > 1.0 on >=1 condition; actual CMS HRRP payment penalties compare ERR against dual-eligible peer-group medians and require >=25 eligible discharges.",
       "reported_pairs": 11720,
       "reported_hospitals": 2833,
+      "hospitals_any_err_gt_1": 2358,
       "pct_hospitals_any_err_gt_1": 83.23,
       "by_region": [
         {
@@ -1112,13 +1623,22 @@
           "crude_pred_pct": 15.171,
           "direct_std_pred_pct": 15.2279,
           "direct_std_exp_pct": 15.0599,
+          "fixed_ref_taylor_se_direct_pred": 0.0627,
+          "full_reest_taylor_se_direct_pred": 0.0688,
           "pred_over_exp_ratio": 1.0112,
-          "byar_ci95_pred_over_exp": [
-            0.9995,
-            1.0231
+          "boot_se_pred_over_exp": 0.0025,
+          "boot_pct95_ci_pred_over_exp": [
+            1.0063,
+            1.016
           ],
           "indirect_sr_pred": 1.0162,
-          "boot_se_sr_pred": 0.0039
+          "fixed_ref_taylor_se_sr_pred": 0.0042,
+          "full_reest_taylor_se_sr_pred": 0.0039,
+          "boot_se_sr_pred": 0.0039,
+          "boot_pct95_ci_sr_pred": [
+            1.0088,
+            1.0236
+          ]
         },
         {
           "region": "Midwest",
@@ -1126,13 +1646,22 @@
           "crude_pred_pct": 14.9815,
           "direct_std_pred_pct": 15.0156,
           "direct_std_exp_pct": 15.0596,
+          "fixed_ref_taylor_se_direct_pred": 0.0561,
+          "full_reest_taylor_se_direct_pred": 0.0614,
           "pred_over_exp_ratio": 0.9971,
-          "byar_ci95_pred_over_exp": [
-            0.9876,
-            1.0067
+          "boot_se_pred_over_exp": 0.0017,
+          "boot_pct95_ci_pred_over_exp": [
+            0.9938,
+            1.0005
           ],
           "indirect_sr_pred": 1.0023,
-          "boot_se_sr_pred": 0.0033
+          "fixed_ref_taylor_se_sr_pred": 0.0037,
+          "full_reest_taylor_se_sr_pred": 0.0032,
+          "boot_se_sr_pred": 0.0033,
+          "boot_pct95_ci_sr_pred": [
+            0.9958,
+            1.0086
+          ]
         },
         {
           "region": "South",
@@ -1140,13 +1669,22 @@
           "crude_pred_pct": 15.1691,
           "direct_std_pred_pct": 15.062,
           "direct_std_exp_pct": 14.9779,
+          "fixed_ref_taylor_se_direct_pred": 0.0386,
+          "full_reest_taylor_se_direct_pred": 0.0458,
           "pred_over_exp_ratio": 1.0055,
-          "byar_ci95_pred_over_exp": [
-            0.9982,
-            1.0129
+          "boot_se_pred_over_exp": 0.0013,
+          "boot_pct95_ci_pred_over_exp": [
+            1.003,
+            1.008
           ],
           "indirect_sr_pred": 1.0052,
-          "boot_se_sr_pred": 0.0021
+          "fixed_ref_taylor_se_sr_pred": 0.0026,
+          "full_reest_taylor_se_sr_pred": 0.0021,
+          "boot_se_sr_pred": 0.0021,
+          "boot_pct95_ci_sr_pred": [
+            1.001,
+            1.0092
+          ]
         },
         {
           "region": "West",
@@ -1154,79 +1692,94 @@
           "crude_pred_pct": 14.4352,
           "direct_std_pred_pct": 14.5771,
           "direct_std_exp_pct": 14.6621,
+          "fixed_ref_taylor_se_direct_pred": 0.0749,
+          "full_reest_taylor_se_direct_pred": 0.0796,
           "pred_over_exp_ratio": 0.9942,
-          "byar_ci95_pred_over_exp": [
-            0.9834,
-            1.005
+          "boot_se_pred_over_exp": 0.0021,
+          "boot_pct95_ci_pred_over_exp": [
+            0.9901,
+            0.9985
           ],
           "indirect_sr_pred": 0.9728,
-          "boot_se_sr_pred": 0.0044
+          "fixed_ref_taylor_se_sr_pred": 0.005,
+          "full_reest_taylor_se_sr_pred": 0.0043,
+          "boot_se_sr_pred": 0.0044,
+          "boot_pct95_ci_sr_pred": [
+            0.9643,
+            0.9819
+          ]
         }
       ],
       "by_condition": {
         "READM-30-AMI-HRRP": {
           "n_hospitals_reported": 1736,
           "n_with_numeric_discharges": 1240,
+          "pct_with_numeric_discharges": 71.4,
           "mean_err": 1.0017554147465437,
           "median_err": 0.99945,
           "pct_err_gt_1": 49.65437788018433,
-          "unweighted_oe_ratio": 1.0027980799861065,
-          "discharge_weighted_oe_ratio": 1.0014881446549158,
+          "unweighted_pred_over_exp": 1.0027980799861065,
+          "discharge_weighted_pred_over_exp": 1.0014881446549158,
           "mean_pred_rate_pct": 13.42197874423963,
           "mean_exp_rate_pct": 13.38452776497696
         },
         "READM-30-CABG-HRRP": {
           "n_hospitals_reported": 878,
           "n_with_numeric_discharges": 363,
+          "pct_with_numeric_discharges": 41.3,
           "mean_err": 1.0017890660592255,
           "median_err": 0.99995,
           "pct_err_gt_1": 49.88610478359909,
-          "unweighted_oe_ratio": 1.0023297993989526,
-          "discharge_weighted_oe_ratio": 1.003985117455742,
+          "unweighted_pred_over_exp": 1.0023297993989526,
+          "discharge_weighted_pred_over_exp": 1.003985117455742,
           "mean_pred_rate_pct": 10.675471298405467,
           "mean_exp_rate_pct": 10.650657403189067
         },
         "READM-30-COPD-HRRP": {
           "n_hospitals_reported": 2323,
           "n_with_numeric_discharges": 1545,
+          "pct_with_numeric_discharges": 66.5,
           "mean_err": 1.0011331037451572,
           "median_err": 0.9969,
           "pct_err_gt_1": 47.22341799397331,
-          "unweighted_oe_ratio": 1.0014103180730936,
-          "discharge_weighted_oe_ratio": 1.009278657219837,
+          "unweighted_pred_over_exp": 1.0014103180730936,
+          "discharge_weighted_pred_over_exp": 1.009278657219837,
           "mean_pred_rate_pct": 18.001378820490743,
           "mean_exp_rate_pct": 17.976026904864398
         },
         "READM-30-HF-HRRP": {
           "n_hospitals_reported": 2621,
           "n_with_numeric_discharges": 2316,
+          "pct_with_numeric_discharges": 88.4,
           "mean_err": 1.0014392598244946,
           "median_err": 0.9983,
           "pct_err_gt_1": 48.91262876764594,
-          "unweighted_oe_ratio": 1.0017861341962302,
-          "discharge_weighted_oe_ratio": 0.9983467482060844,
+          "unweighted_pred_over_exp": 1.0017861341962302,
+          "discharge_weighted_pred_over_exp": 0.9983467482060844,
           "mean_pred_rate_pct": 19.381564326592905,
           "mean_exp_rate_pct": 19.347007974055703
         },
         "READM-30-HIP-KNEE-HRRP": {
           "n_hospitals_reported": 1447,
           "n_with_numeric_discharges": 253,
+          "pct_with_numeric_discharges": 17.5,
           "mean_err": 1.0039854181064272,
           "median_err": 0.9916,
           "pct_err_gt_1": 47.89219073946096,
-          "unweighted_oe_ratio": 1.0064313689409596,
-          "discharge_weighted_oe_ratio": 0.9262005285317615,
+          "unweighted_pred_over_exp": 1.0064313689409596,
+          "discharge_weighted_pred_over_exp": 0.9262005285317615,
           "mean_pred_rate_pct": 5.49132992398065,
           "mean_exp_rate_pct": 5.456238838977195
         },
         "READM-30-PN-HRRP": {
           "n_hospitals_reported": 2715,
           "n_with_numeric_discharges": 2320,
+          "pct_with_numeric_discharges": 85.5,
           "mean_err": 1.001486114180479,
           "median_err": 0.9955,
           "pct_err_gt_1": 46.81399631675875,
-          "unweighted_oe_ratio": 1.0024945424751743,
-          "discharge_weighted_oe_ratio": 1.009061143469784,
+          "unweighted_pred_over_exp": 1.0024945424751743,
+          "discharge_weighted_pred_over_exp": 1.009061143469784,
           "mean_pred_rate_pct": 15.597372670349909,
           "mean_exp_rate_pct": 15.558561178637202
         }
@@ -1234,52 +1787,54 @@
     },
     "cms_hcc_v28_2026_software_parity": {
       "disclaimer": "SOFTWARE-PARITY TEST VECTORS ONLY: Profiles are deterministic bitmask test vectors exercising official CMS-HCC V28 2026 coefficients, 115 HCCs, 60 hierarchy rules, and 11 interactions -- NOT real patient claims or SynPUF data.",
+      "cc223_rule_applied": "CMS-HCC V28 v3 transform.py:103-114 conditional clearing: CC223 cleared unless at least one of {CC221, CC222, CC224, CC225, CC226} is present.",
+      "profile_666_cna_isolated_cc223_score": 0.395,
       "n_profiles": 1000000,
-      "total_active_hccs": 8982856,
-      "total_suppressed_hccs": 1333072,
-      "suppression_rate_pct": 12.92,
+      "total_active_hccs": 8937097,
+      "total_suppressed_hccs": 1378831,
+      "suppression_rate_pct": 13.37,
       "by_segment": [
         {
           "segment": "CNA",
           "n_profiles": 142196,
-          "mean_raf": 8.5043,
-          "sd_raf": 5.5979
+          "mean_raf": 8.3679,
+          "sd_raf": 5.5649
         },
         {
           "segment": "CPA",
           "n_profiles": 142065,
-          "mean_raf": 8.688,
-          "sd_raf": 6.0903
+          "mean_raf": 8.5275,
+          "sd_raf": 6.0478
         },
         {
           "segment": "CFA",
           "n_profiles": 143441,
-          "mean_raf": 10.0142,
-          "sd_raf": 7.2114
+          "mean_raf": 9.8567,
+          "sd_raf": 7.1759
         },
         {
           "segment": "CND",
           "n_profiles": 143383,
-          "mean_raf": 12.5273,
-          "sd_raf": 12.0533
+          "mean_raf": 12.2174,
+          "sd_raf": 11.9774
         },
         {
           "segment": "CPD",
           "n_profiles": 142712,
-          "mean_raf": 12.041,
-          "sd_raf": 11.7555
+          "mean_raf": 11.7173,
+          "sd_raf": 11.6732
         },
         {
           "segment": "CFD",
           "n_profiles": 143619,
-          "mean_raf": 13.1534,
-          "sd_raf": 11.9881
+          "mean_raf": 12.8002,
+          "sd_raf": 11.8962
         },
         {
           "segment": "INS",
           "n_profiles": 142584,
-          "mean_raf": 6.9358,
-          "sd_raf": 4.3484
+          "mean_raf": 6.8777,
+          "sd_raf": 4.3372
         }
       ]
     }

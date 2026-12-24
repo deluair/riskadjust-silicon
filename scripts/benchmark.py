@@ -3,13 +3,15 @@
 
 Runs warmups + interleaved multi-rep measurements across:
   - dist/riskadjust_arm64 (raw Apple Silicon ARM64+NEON Mach-O)
-  - build/riskadjust_c_simd (fair -O3 -mcpu=native NEON-C)
-  - build/riskadjust_c (Scalar-C -O3 -fno-tree-vectorize -fno-slp-vectorize)
-  - Python/NumPy baselines (idiomatic per-person NumPy + PSU-matmul NumPy / vectorized NumPy V28)
+  - build/riskadjust_c_simd (100% fair algorithm-matched -O3 -mcpu=native NEON-C)
+  - build/riskadjust_c (matched Scalar-C -O3 -fno-tree-vectorize -fno-slp-vectorize)
+  - Python/NumPy baselines (PSU-matmul NumPy + idiomatic per-person NumPy / vectorized NumPy V28;
+    3 reps for Python baselines vs 15 interleaved reps for native binaries; pure-Python V28
+    row-wise timing explicitly labeled as extrapolated from 10,000 measured profiles)
 
 Records all 3 binary SHA-256 checksums, live CNTFRQ_EL0 per binary, kernel compute_ns,
-wall-clock ns, oracle parity receipts, and verified empirical MEPS 2024 / HRRP FY2026 /
-CMS-HCC V28 2026 summary tables into data/benchmark_results.json.
+wall-clock ns, NEON opcode breakdown, oracle parity receipts, and verified empirical
+MEPS 2024 / HRRP FY2026 / CMS-HCC V28 2026 summary tables into data/benchmark_results.json.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import hashlib
 import json
 import pathlib
 import platform
+import re
 import subprocess
 import sys
 import tempfile
@@ -30,8 +33,8 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from silicon.oracle import (
-    byar_ci_smr,
-    fay_feuer_ci_direct,
+    compute_full_reest_taylor_ses,
+    compute_raowu_bootstrap_replicates,
     parse_riskstd_input,
     parse_riskstd_output,
     parse_v28_input,
@@ -127,10 +130,9 @@ def benchmark_workload(
             wall_ns[eng].append(int(w_ns))
             cntfrq[eng] = int(parsed.cntfrq_hz)
 
-    # Verify exact oracle parity on final output receipts
     in_bytes = in_path.read_bytes()
     parity: dict[str, dict[str, float | bool]] = {}
-    py_timings: dict[str, dict[str, float]] = {}
+    py_timings: dict[str, dict[str, float | int]] = {}
 
     if mode == 1:
         inp = parse_riskstd_input(in_bytes)
@@ -140,15 +142,14 @@ def benchmark_workload(
             t0 = time.perf_counter_ns()
             oracle = solve_riskstd_python(inp)
             py_fast_ns.append(time.perf_counter_ns() - t0)
-        py_timings["python_numpy_psu_matmul"] = stats_ms(py_fast_ns)
+        py_timings["python_numpy_psu_matmul"] = {**stats_ms(py_fast_ns), "reps": N_PY_REPS}
 
-        # Fair idiomatic per-person NumPy baseline (MEPS / HRRP)
         py_idio_ns: list[int] = []
         for _ in range(N_PY_REPS):
             t0 = time.perf_counter_ns()
             solve_riskstd_numpy_per_person_baseline(inp)
             py_idio_ns.append(time.perf_counter_ns() - t0)
-        py_timings["python_numpy_per_person"] = stats_ms(py_idio_ns)
+        py_timings["python_numpy_per_person"] = {**stats_ms(py_idio_ns), "reps": N_PY_REPS}
 
         assert oracle is not None
         fields = [
@@ -180,10 +181,9 @@ def benchmark_workload(
             t0 = time.perf_counter_ns()
             oracle_v28 = solve_v28_python(inp_v28)
             py_v28_ns.append(time.perf_counter_ns() - t0)
-        py_timings["python_numpy_vectorized"] = stats_ms(py_v28_ns)
+        py_timings["python_numpy_vectorized"] = {**stats_ms(py_v28_ns), "reps": N_PY_REPS}
 
-        # Measure pure-Python row-by-row on 10,000 profiles and extrapolate accurately (clearly labeled)
-        # No: actually measure 20,000 rows directly so it runs in ~0.3s and record measured rate!
+        # Pure-Python row-by-row probe on 10,000 profiles (explicitly labeled as extrapolated to 1M)
         t0 = time.perf_counter_ns()
         n_probe = 10_000
         coefs = inp_v28.coefs
@@ -201,6 +201,8 @@ def benchmark_workload(
             rlo = int(inp_v28.profiles[i, 0])
             rhi = int(inp_v28.profiles[i, 1])
             meta = int(inp_v28.profiles[i, 2])
+            if (rhi & 0x760) == 0:
+                rhi &= ~0x80
             hlo, hhi = rlo, rhi
             for b in parent_bits:
                 has_p = ((rlo >> b) & 1) if b < 64 else ((rhi >> (b - 64)) & 1)
@@ -239,6 +241,7 @@ def benchmark_workload(
                         sc += cs[153 + j]
         probe_ms = (time.perf_counter_ns() - t0) / 1e6
         py_timings["python_scalar_rowwise_extrapolated_1m"] = {
+            "measured_profiles": n_probe,
             "measured_10k_ms": round(probe_ms, 3),
             "extrapolated_1m_ms": round(probe_ms * (inp_v28.n_profiles / n_probe), 1),
         }
@@ -248,6 +251,9 @@ def benchmark_workload(
             out_v = parse_v28_output(out_paths[eng].read_bytes())
             parity[eng] = {
                 "max_abs_err_scores": float(np.max(np.abs(oracle_v28.scores - out_v.scores))),
+                "max_abs_err_seg_sums": float(
+                    np.max(np.abs(oracle_v28.seg_score_sums - out_v.seg_score_sums))
+                ),
                 "exact_suppressed_match": bool(
                     oracle_v28.total_suppressed_hccs == out_v.total_suppressed_hccs
                 ),
@@ -267,17 +273,19 @@ def benchmark_workload(
     }
     if mode == 1:
         speedups["arm64_vs_python_per_person"] = round(
-            py_timings["python_numpy_per_person"]["median_ms"] / arm_med, 1
+            float(py_timings["python_numpy_per_person"]["median_ms"]) / arm_med, 1
         )
         speedups["arm64_vs_python_psu_matmul"] = round(
-            py_timings["python_numpy_psu_matmul"]["median_ms"] / arm_med, 1
+            float(py_timings["python_numpy_psu_matmul"]["median_ms"]) / arm_med, 1
         )
     else:
         speedups["arm64_vs_python_numpy_vec"] = round(
-            py_timings["python_numpy_vectorized"]["median_ms"] / arm_med, 1
+            float(py_timings["python_numpy_vectorized"]["median_ms"]) / arm_med, 1
         )
-        speedups["arm64_vs_python_rowwise"] = round(
-            py_timings["python_scalar_rowwise_extrapolated_1m"]["extrapolated_1m_ms"] / arm_med, 1
+        speedups["arm64_vs_python_rowwise_extrapolated"] = round(
+            float(py_timings["python_scalar_rowwise_extrapolated_1m"]["extrapolated_1m_ms"])
+            / arm_med,
+            1,
         )
         speedups["arm64_million_profiles_per_sec"] = round(1.0 / (arm_med / 1000.0), 2)
 
@@ -285,6 +293,7 @@ def benchmark_workload(
         "input_file": in_path.relative_to(REPO_ROOT).as_posix(),
         "input_sha256": sha256_file(in_path),
         "reps": N_REPS,
+        "python_reps": N_PY_REPS,
         "warmup": N_WARMUP,
         "cntfrq_hz": cntfrq,
         "compute_ms": {eng: stats_ms(comp_ns[eng]) for eng, _ in engines},
@@ -296,10 +305,37 @@ def benchmark_workload(
 
 
 def build_empirical_tables(summary: dict, tmp_dir: pathlib.Path) -> dict:
-    """Extract verified empirical tables straight from dist/riskadjust_arm64 outputs."""
+    """Extract verified empirical tables straight from dist/riskadjust_arm64 outputs + Rao-Wu CIs."""
+    meps_inp = parse_riskstd_input(MEPS_IN.read_bytes())
+    hrrp_inp = parse_riskstd_input(HRRP_IN.read_bytes())
     meps_arm = parse_riskstd_output((tmp_dir / "meps2024_arm64.bin").read_bytes())
     hrrp_arm = parse_riskstd_output((tmp_dir / "hrrp_fy2026_arm64.bin").read_bytes())
     v28_arm = parse_v28_output((tmp_dir / "cms_v28_1m_arm64.bin").read_bytes())
+
+    # Full-re-estimation Taylor linearization SEs & exact Rao-Wu percentile CIs
+    meps_full_tse_dir, meps_full_tse_sr = compute_full_reest_taylor_ses(meps_inp)
+    meps_reps = compute_raowu_bootstrap_replicates(meps_inp)
+    hrrp_full_tse_dir, hrrp_full_tse_sr = compute_full_reest_taylor_ses(hrrp_inp)
+    hrrp_reps = compute_raowu_bootstrap_replicates(hrrp_inp)
+
+    # MEPS Private vs Public stratum-by-stratum check + paired Rao-Wu bootstrap gap CI
+    W_cell_meps = np.zeros((meps_inp.g, meps_inp.k), dtype=np.float64)
+    Y_cell_meps = np.zeros((meps_inp.g, meps_inp.k), dtype=np.float64)
+    for q in range(meps_inp.p_part):
+        np.add.at(W_cell_meps, (meps_inp.group_ids[:, q], meps_inp.stratum_k), meps_inp.w)
+        np.add.at(
+            Y_cell_meps,
+            (meps_inp.group_ids[:, q], meps_inp.stratum_k),
+            meps_inp.w * meps_inp.y[0],
+        )
+    cell_rate_exp = Y_cell_meps / W_cell_meps
+    strata_priv_gt_pub = int((cell_rate_exp[0] > cell_rate_exp[1]).sum())
+    strata_pub_gt_priv = int((cell_rate_exp[1] > cell_rate_exp[0]).sum())
+
+    gap_pt = float(meps_arm.direct_rate[0, 0] - meps_arm.direct_rate[0, 1])
+    gap_reps = meps_reps["direct_rate"][:, 0, 0] - meps_reps["direct_rate"][:, 0, 1]
+    gap_se = float(gap_reps.std(ddof=1))
+    gap_ci95 = [round(float(np.percentile(gap_reps, 2.5)), 2), round(float(np.percentile(gap_reps, 97.5)), 2)]
 
     meps_groups = summary["meps_2024"]["group_names"]
     meps_outcomes = summary["meps_2024"]["outcomes"]
@@ -308,24 +344,41 @@ def build_empirical_tables(summary: dict, tmp_dir: pathlib.Path) -> dict:
         rows = []
         for gi, gname in enumerate(meps_groups):
             dr = float(meps_arm.direct_rate[mi, gi])
-            tse_d = float(meps_arm.taylor_se_direct[mi, gi])
+            tse_d_fix = float(meps_arm.taylor_se_direct[mi, gi])
+            tse_d_full = float(meps_full_tse_dir[mi, gi])
             bse_d = float(meps_arm.boot_se_direct[mi, gi])
             sr = float(meps_arm.indirect_sr[mi, gi])
+            tse_s_fix = float(meps_arm.taylor_se_sr[mi, gi])
+            tse_s_full = float(meps_full_tse_sr[mi, gi])
             bse_s = float(meps_arm.boot_se_sr[mi, gi])
-            ff_lo, ff_hi = fay_feuer_ci_direct(dr, tse_d * tse_d, max_weight=float(np.max(meps_arm.ref_pi)))
+            dir_r = meps_reps["direct_rate"][:, mi, gi]
+            sr_r = meps_reps["indirect_sr"][:, mi, gi]
             rows.append(
                 {
                     "group": gname,
                     "weighted_pop_millions": round(float(meps_arm.grp_weight[gi]) / 1e6, 2),
                     "crude": round(float(meps_arm.crude_rate[mi, gi]), 4),
                     "direct_std": round(dr, 4),
-                    "taylor_se_direct": round(tse_d, 4),
+                    "fixed_ref_taylor_se_direct": round(tse_d_fix, 4),
+                    "full_reest_taylor_se_direct": round(tse_d_full, 4),
                     "boot_se_direct": round(bse_d, 4),
-                    "fay_feuer_ci95": [round(ff_lo, 4), round(ff_hi, 4)],
+                    "boot_pct95_ci_direct": [
+                        round(float(np.percentile(dir_r, 2.5)), 4),
+                        round(float(np.percentile(dir_r, 97.5)), 4),
+                    ],
+                    "normal_ci95_direct": [
+                        round(dr - 1.959964 * bse_d, 4),
+                        round(dr + 1.959964 * bse_d, 4),
+                    ],
                     "indirect_sr": round(sr, 4),
                     "indirect_rate": round(float(meps_arm.indirect_rate[mi, gi]), 4),
-                    "taylor_se_sr": round(float(meps_arm.taylor_se_sr[mi, gi]), 4),
+                    "fixed_ref_taylor_se_sr": round(tse_s_fix, 4),
+                    "full_reest_taylor_se_sr": round(tse_s_full, 4),
                     "boot_se_sr": round(bse_s, 4),
+                    "boot_pct95_ci_sr": [
+                        round(float(np.percentile(sr_r, 2.5)), 4),
+                        round(float(np.percentile(sr_r, 97.5)), 4),
+                    ],
                 }
             )
         meps_table[oname] = rows
@@ -335,7 +388,11 @@ def build_empirical_tables(summary: dict, tmp_dir: pathlib.Path) -> dict:
     for gi, rname in enumerate(hrrp_regions):
         obs_p = float(hrrp_arm.obs_total[0, gi])
         obs_e = float(hrrp_arm.obs_total[1, gi])
-        byar_lo, byar_hi = byar_ci_smr(obs_p, obs_e)
+        poe = obs_p / obs_e
+        poe_reps = hrrp_reps["obs_total"][:, 0, gi] / hrrp_reps["obs_total"][:, 1, gi]
+        sr_pred = float(hrrp_arm.indirect_sr[0, gi])
+        bse_sr = float(hrrp_arm.boot_se_sr[0, gi])
+        sr_reps = hrrp_reps["indirect_sr"][:, 0, gi]
         hrrp_reg_rows.append(
             {
                 "region": rname,
@@ -343,10 +400,22 @@ def build_empirical_tables(summary: dict, tmp_dir: pathlib.Path) -> dict:
                 "crude_pred_pct": round(float(hrrp_arm.crude_rate[0, gi]), 4),
                 "direct_std_pred_pct": round(float(hrrp_arm.direct_rate[0, gi]), 4),
                 "direct_std_exp_pct": round(float(hrrp_arm.direct_rate[1, gi]), 4),
-                "pred_over_exp_ratio": round(obs_p / obs_e, 4),
-                "byar_ci95_pred_over_exp": [round(byar_lo, 4), round(byar_hi, 4)],
-                "indirect_sr_pred": round(float(hrrp_arm.indirect_sr[0, gi]), 4),
-                "boot_se_sr_pred": round(float(hrrp_arm.boot_se_sr[0, gi]), 4),
+                "fixed_ref_taylor_se_direct_pred": round(float(hrrp_arm.taylor_se_direct[0, gi]), 4),
+                "full_reest_taylor_se_direct_pred": round(float(hrrp_full_tse_dir[0, gi]), 4),
+                "pred_over_exp_ratio": round(poe, 4),
+                "boot_se_pred_over_exp": round(float(poe_reps.std(ddof=1)), 4),
+                "boot_pct95_ci_pred_over_exp": [
+                    round(float(np.percentile(poe_reps, 2.5)), 4),
+                    round(float(np.percentile(poe_reps, 97.5)), 4),
+                ],
+                "indirect_sr_pred": round(sr_pred, 4),
+                "fixed_ref_taylor_se_sr_pred": round(float(hrrp_arm.taylor_se_sr[0, gi]), 4),
+                "full_reest_taylor_se_sr_pred": round(float(hrrp_full_tse_sr[0, gi]), 4),
+                "boot_se_sr_pred": round(bse_sr, 4),
+                "boot_pct95_ci_sr_pred": [
+                    round(float(np.percentile(sr_reps, 2.5)), 4),
+                    round(float(np.percentile(sr_reps, 97.5)), 4),
+                ],
             }
         )
 
@@ -365,10 +434,41 @@ def build_empirical_tables(summary: dict, tmp_dir: pathlib.Path) -> dict:
             }
         )
 
+    by_cond_clean = {}
+    for meas, st in summary["cms_hrrp_fy2026"]["by_condition"].items():
+        by_cond_clean[meas] = {
+            "n_hospitals_reported": st["n_hospitals_reported"],
+            "n_with_numeric_discharges": st["n_with_numeric_discharges"],
+            "pct_with_numeric_discharges": round(
+                100.0 * st["n_with_numeric_discharges"] / st["n_hospitals_reported"], 1
+            ),
+            "mean_err": st["mean_err"],
+            "median_err": st["median_err"],
+            "pct_err_gt_1": st["pct_err_gt_1"],
+            "unweighted_pred_over_exp": st["unweighted_oe_ratio"],
+            "discharge_weighted_pred_over_exp": st["discharge_weighted_oe_ratio"],
+            "mean_pred_rate_pct": st["mean_pred_rate_pct"],
+            "mean_exp_rate_pct": st["mean_exp_rate_pct"],
+        }
+
     return {
         "meps_2024": {
             "analytic_n": summary["meps_2024"]["analytic_n"],
+            "dropped_missing_health_only": summary["meps_2024"]["dropped_missing_health_or_region"],
             "weighted_pop_millions": round(summary["meps_2024"]["weighted_population"] / 1e6, 2),
+            "se_note": (
+                "fixed_ref_taylor_se holds internal reference pi_k and r_k fixed (external-standard "
+                "dstdize convention); full_reest_taylor_se and boot_se re-estimate internal "
+                "reference shares/rates."
+            ),
+            "private_vs_public_totexp24": {
+                "adjusted_gap_usd": round(gap_pt, 2),
+                "paired_boot_se_usd": round(gap_se, 2),
+                "paired_boot_pct95_ci_usd": gap_ci95,
+                "strata_private_gt_public": strata_priv_gt_pub,
+                "strata_public_gt_private": strata_pub_gt_priv,
+                "total_strata": int(meps_inp.k),
+            },
             "ref_means": {
                 meps_outcomes[mi]: round(float(meps_arm.ref_mean[mi]), 4)
                 for mi in range(len(meps_outcomes))
@@ -376,14 +476,26 @@ def build_empirical_tables(summary: dict, tmp_dir: pathlib.Path) -> dict:
             "by_outcome": meps_table,
         },
         "cms_hrrp_fy2026": {
+            "err_definition": "Excess Readmission Ratio (ERR) = Predicted Readmission Rate / Expected Readmission Rate (Pred/Exp)",
+            "penalty_caveat": (
+                "pct_hospitals_any_err_gt_1 counts hospitals with ERR > 1.0 on >=1 condition; "
+                "actual CMS HRRP payment penalties compare ERR against dual-eligible peer-group "
+                "medians and require >=25 eligible discharges."
+            ),
             "reported_pairs": summary["cms_hrrp_fy2026"]["reported_hospital_condition_pairs"],
             "reported_hospitals": summary["cms_hrrp_fy2026"]["reported_unique_hospitals"],
+            "hospitals_any_err_gt_1": summary["cms_hrrp_fy2026"]["hospitals_with_any_err_gt_1"],
             "pct_hospitals_any_err_gt_1": summary["cms_hrrp_fy2026"]["pct_hospitals_with_any_err_gt_1"],
             "by_region": hrrp_reg_rows,
-            "by_condition": summary["cms_hrrp_fy2026"]["by_condition"],
+            "by_condition": by_cond_clean,
         },
         "cms_hcc_v28_2026_software_parity": {
             "disclaimer": summary["cms_hcc_v28_2026"]["disclaimer"],
+            "cc223_rule_applied": (
+                "CMS-HCC V28 v3 transform.py:103-114 conditional clearing: CC223 cleared unless "
+                "at least one of {CC221, CC222, CC224, CC225, CC226} is present."
+            ),
+            "profile_666_cna_isolated_cc223_score": round(float(v28_arm.scores[665]), 4),
             "n_profiles": int(v28_arm.n_profiles),
             "total_active_hccs": int(v28_arm.total_active_hccs),
             "total_suppressed_hccs": int(v28_arm.total_suppressed_hccs),
@@ -407,17 +519,16 @@ def main() -> int:
         v28_res = benchmark_workload("cms_v28_1m", V28_IN, mode=2, tmp_dir=tmp_dir)
         empirical = build_empirical_tables(summary, tmp_dir)
 
-    # Disassembly stats
     disasm = subprocess.run(
         ["otool", "-tvj", str(ARM64_BIN)],
         capture_output=True,
         text=True,
         check=True,
     ).stdout
-    neon_count = sum(
-        1 for ln in disasm.splitlines() if any(tok in ln for tok in (".2d", ".16b", ".4s"))
-    )
-    total_insns = sum(1 for ln in disasm.splitlines() if len(ln) > 16 and ln[0:4] == "0000")
+    insn_lines = [ln for ln in disasm.splitlines() if re.match(r"^[0-9a-f]{16}\s", ln)]
+    neon_lines = [ln for ln in insn_lines if re.search(r"\.(2d|16b|4s)\b", ln)]
+    eor16b_lines = [ln for ln in neon_lines if "\teor.16b\t" in ln]
+    neon_arith_ops = len(neon_lines) - len(eor16b_lines)
 
     payload = {
         "generated_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -432,14 +543,20 @@ def main() -> int:
                 "path": "dist/riskadjust_arm64",
                 "bytes": ARM64_BIN.stat().st_size,
                 "sha256": sha256_file(ARM64_BIN),
-                "total_instructions": total_insns,
-                "neon_vector_instructions": neon_count,
+                "total_instructions": len(insn_lines),
+                "neon_vector_instructions": len(neon_lines),
+                "neon_arithmetic_and_bit_ops": neon_arith_ops,
+                "neon_zero_clears_eor16b": len(eor16b_lines),
+                "macho_dylib_note": (
+                    "Zero imported symbols (nm -u empty, LC_SYMTAB=0); Mach-O carries minimal "
+                    "LC_LOAD_DYLIB /usr/lib/libSystem.B.dylib required by macOS dyld."
+                ),
             },
             "neon_c": {
                 "path": "build/riskadjust_c_simd",
                 "bytes": NEON_C_BIN.stat().st_size,
                 "sha256": sha256_file(NEON_C_BIN),
-                "flags": "clang -O3 -mcpu=native",
+                "flags": "clang -O3 -mcpu=native (algorithm-matched NEON intrinsics)",
             },
             "scalar_c": {
                 "path": "build/riskadjust_c",
@@ -462,7 +579,7 @@ def main() -> int:
         sp = wd["speedups"]
         print(
             f"  {wk:36s}: ARM64={cm['arm64']['median_ms']:6.2f} ms | "
-            f"NEON-C={cm['neon_c']['median_ms']:6.2f} ms ({sp['arm64_vs_neon_c']:.2f}x) | "
+            f"Matched NEON-C={cm['neon_c']['median_ms']:6.2f} ms ({sp['arm64_vs_neon_c']:.2f}x) | "
             f"Scalar-C={cm['scalar_c']['median_ms']:6.2f} ms ({sp['arm64_vs_scalar_c']:.2f}x)"
         )
     return 0

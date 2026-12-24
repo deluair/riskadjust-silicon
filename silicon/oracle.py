@@ -1,14 +1,14 @@
-"""Independent Python/NumPy/SciPy reference oracle for riskadjust-silicon.
+"""Independent Python/NumPy reference oracle for riskadjust-silicon.
 
 Implements:
-  - Mode 1 (RISKSTD1): Direct & Indirect Case-Mix Standardization, Observed-to-Expected
-    (O/E) Standardized Ratios, Stratified-Cluster Survey Taylor Linearization SEs,
-    Byar & Fay-Feuer 95% CIs (SciPy), and exact Stratified-Cluster Rao-Wu PSU Bootstrap
-    (SplitMix64 + UMULH range reduction).
-  - Mode 2 (CMSV2801): Exact CMS-HCC V28 (2026 Midyear/Final) 115-HCC hierarchy
-    suppression (init -> final semantics matching official CMS Python software),
-    D1..D10P payment HCC count indicators, 11 disease/disabled interactions, and
-    7-segment Continuing Enrollee (CNA/CPA/CFA/CND/CPD/CFD/INS) RAF dot-product scoring.
+  - Mode 1 (RISKSTD1): Direct & Indirect Case-Mix Standardization, Predicted-to-Expected /
+    Observed-to-Expected Standardized Ratios, Fixed-Reference-Standard Stratified-Cluster
+    Taylor Linearization SEs, Full-Re-estimation Linearization SEs, and exact Stratified-Cluster
+    Rao-Wu PSU Bootstrap (SplitMix64 + UMULH range reduction).
+  - Mode 2 (CMSV2801): Exact CMS-HCC V28 (2026 Midyear/Final, v3) CC223 conditional clearing
+    rule (transform.py:103-114), 115-HCC hierarchy suppression (init -> final semantics matching
+    official CMS Python software), D1..D10P payment HCC count indicators, 11 disease/disabled
+    interactions, and 7-segment Continuing Enrollee (CNA/CPA/CFA/CND/CPD/CFD/INS) RAF scoring.
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ import struct
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.stats import gamma as sp_gamma
 
 RISKSTD_IN_MAGIC = b"RISKSTD1"
 RISKSTD_OUT_MAGIC = b"RISKO1\x00\x00"
@@ -292,28 +291,159 @@ def generate_raowu_multipliers(
     return M
 
 
-def byar_ci_smr(observed: float, expected: float, z: float = 1.959963984540054) -> tuple[float, float]:
-    """Exact Byar (Breslow & Day 1987) 95% confidence interval for O/E standardized ratio."""
-    if observed <= 0.0 or expected <= 0.0:
-        return (0.0, float("nan"))
-    lo_o = observed * (1.0 - 1.0 / (9.0 * observed) - z / (3.0 * math.sqrt(observed))) ** 3
-    hi_o = (observed + 1.0) * (
-        1.0 - 1.0 / (9.0 * (observed + 1.0)) + z / (3.0 * math.sqrt(observed + 1.0))
-    ) ** 3
-    return (lo_o / expected, hi_o / expected)
+def _safe_sqrt_var(v: float) -> float:
+    """Square root of variance that clamps tiny finite negative rounding noise to 0,
+    while propagating NaN / +-Inf to callers instead of silently zeroing them."""
+    if not math.isfinite(v):
+        return v
+    return math.sqrt(max(0.0, v))
 
 
-def fay_feuer_ci_direct(rate: float, var: float, max_weight: float, alpha: float = 0.05) -> tuple[float, float]:
-    """Exact Fay-Feuer (1997) gamma confidence interval for a directly standardized rate."""
-    if rate <= 0.0 or var <= 0.0:
-        return (rate, rate)
-    lo = (var / (2.0 * rate)) * float(sp_gamma.ppf(alpha / 2.0, a=(rate * rate) / var, scale=2.0))
-    v_hi = var + max_weight * max_weight
-    r_hi = rate + max_weight
-    hi = (v_hi / (2.0 * r_hi)) * float(
-        sp_gamma.ppf(1.0 - alpha / 2.0, a=(r_hi * r_hi) / v_hi, scale=2.0)
+def _safe_sqrt_var_arr(arr: np.ndarray) -> np.ndarray:
+    """Vectorized finite-preserving variance sqrt (never clamps NaN/Inf to 0.0)."""
+    out = arr.astype(np.float64, copy=True)
+    finite_neg = np.isfinite(out) & (out < 0.0)
+    out[finite_neg] = 0.0
+    return np.where(np.isfinite(out), np.sqrt(np.where(np.isfinite(out), out, 0.0)), out)
+
+
+def compute_full_reest_taylor_ses(inp: RiskStdInput) -> tuple[np.ndarray, np.ndarray]:
+    """Stratified-cluster Taylor linearization SEs re-estimating internal reference pi_k and r_k.
+
+    Unlike the binary kernel's fixed-reference-standard Taylor SEs (which hold pi_k and r_k
+    fixed as an external standard), this differentiates through both the group cell rates and
+    the internal reference population weights/rates to match the Rao-Wu PSU bootstrap target.
+    """
+    m, k, g, p_part, h, p = inp.m, inp.k, inp.g, inp.p_part, inp.h, inp.p
+    w, y, sk, gids, psu = inp.w, inp.y, inp.stratum_k, inp.group_ids, inp.psu_id
+
+    W_ref_p = np.zeros((p, k), dtype=np.float64)
+    Y_ref_p = np.zeros((m, p, k), dtype=np.float64)
+    np.add.at(W_ref_p, (psu, sk), w)
+    for mi in range(m):
+        np.add.at(Y_ref_p[mi], (psu, sk), w * y[mi])
+
+    W_cell_p = np.zeros((p, g, k), dtype=np.float64)
+    Y_cell_p = np.zeros((m, p, g, k), dtype=np.float64)
+    for q in range(p_part):
+        gq = gids[:, q]
+        np.add.at(W_cell_p, (psu, gq, sk), w)
+        for mi in range(m):
+            np.add.at(Y_cell_p[mi], (psu, gq, sk), w * y[mi])
+
+    W_ref = W_ref_p.sum(axis=0)
+    W_tot = float(W_ref.sum())
+    ref_pi = W_ref / W_tot
+    Y_ref = Y_ref_p.sum(axis=1)
+    ref_rate = Y_ref / W_ref[None, :]
+
+    W_cell = W_cell_p.sum(axis=0)
+    Y_cell = Y_cell_p.sum(axis=1)
+    cell_rate = np.divide(
+        Y_cell, W_cell[None, :, :], out=np.zeros_like(Y_cell), where=W_cell[None, :, :] > 0.0
     )
-    return (lo, hi)
+    active = W_cell > 0.0
+    pi_active = np.where(active, ref_pi[None, :], 0.0)
+    pi_denom = pi_active.sum(axis=1)
+    direct_rate = (cell_rate * pi_active[None, :, :]).sum(axis=2) / pi_denom[None, :]
+
+    obs_total = Y_cell.sum(axis=2)
+    exp_total = np.einsum("gk,mk->mg", W_cell, ref_rate)
+    indirect_sr = obs_total / exp_total
+
+    se_direct = np.zeros((m, g), dtype=np.float64)
+    se_sr = np.zeros((m, g), dtype=np.float64)
+    coeff_dir = np.divide(
+        pi_active, W_cell, out=np.zeros_like(W_cell), where=active
+    ) / pi_denom[:, None]
+
+    for mi in range(m):
+        for gi in range(g):
+            # Direct: dR_g/d(cell) + dR_g/d(W_ref_k)
+            z_cell = np.sum(
+                coeff_dir[gi][None, :]
+                * (Y_cell_p[mi, :, gi, :] - cell_rate[mi, gi][None, :] * W_cell_p[:, gi, :]),
+                axis=1,
+            )
+            w_ref_deriv = np.where(
+                active[gi],
+                (cell_rate[mi, gi] - direct_rate[mi, gi]) / (W_tot * pi_denom[gi]),
+                0.0,
+            )
+            z_full = z_cell + np.sum(w_ref_deriv[None, :] * W_ref_p, axis=1)
+
+            # Indirect SR: dSR/d(group) + dSR/d(r_ref_k)
+            u_grp = np.sum(
+                Y_cell_p[mi, :, gi, :]
+                - (indirect_sr[mi, gi] * ref_rate[mi])[None, :] * W_cell_p[:, gi, :],
+                axis=1,
+            )
+            u_ref = np.sum(
+                (indirect_sr[mi, gi] * (W_cell[gi] / W_ref))[None, :]
+                * (Y_ref_p[mi] - ref_rate[mi][None, :] * W_ref_p),
+                axis=1,
+            )
+            u_full = (u_grp - u_ref) / exp_total[mi, gi]
+
+            var_d = 0.0
+            var_s = 0.0
+            for s in range(h):
+                st = int(inp.stratum_start[s])
+                nh = int(inp.stratum_npsu[s])
+                zf = z_full[st : st + nh]
+                uf = u_full[st : st + nh]
+                scale = nh / (nh - 1)
+                var_d += scale * float(np.sum((zf - zf.mean()) ** 2))
+                var_s += scale * float(np.sum((uf - uf.mean()) ** 2))
+            se_direct[mi, gi] = _safe_sqrt_var(var_d)
+            se_sr[mi, gi] = _safe_sqrt_var(var_s)
+    return se_direct, se_sr
+
+
+def compute_raowu_bootstrap_replicates(inp: RiskStdInput) -> dict[str, np.ndarray]:
+    """Return full (B, M, G) Rao-Wu replicate distributions for percentile CIs & paired gaps."""
+    m, k, g, p_part, p, B = inp.m, inp.k, inp.g, inp.p_part, inp.p, inp.boot_reps
+    W_ref_p = np.zeros((p, k), dtype=np.float64)
+    Y_ref_p = np.zeros((m, p, k), dtype=np.float64)
+    np.add.at(W_ref_p, (inp.psu_id, inp.stratum_k), inp.w)
+    for mi in range(m):
+        np.add.at(Y_ref_p[mi], (inp.psu_id, inp.stratum_k), inp.w * inp.y[mi])
+
+    W_cell_p = np.zeros((p, g, k), dtype=np.float64)
+    Y_cell_p = np.zeros((m, p, g, k), dtype=np.float64)
+    for q in range(p_part):
+        gq = inp.group_ids[:, q]
+        np.add.at(W_cell_p, (inp.psu_id, gq, inp.stratum_k), inp.w)
+        for mi in range(m):
+            np.add.at(Y_cell_p[mi], (inp.psu_id, gq, inp.stratum_k), inp.w * inp.y[mi])
+
+    M_mat = generate_raowu_multipliers(B, p, inp.stratum_start, inp.stratum_npsu, inp.seed)
+    W_ref_b = M_mat @ W_ref_p
+    pi_b = W_ref_b / W_ref_b.sum(axis=1, keepdims=True)
+    W_cell_b = (M_mat @ W_cell_p.reshape(p, g * k)).reshape(B, g, k)
+    active_b = W_cell_b > 0.0
+    pi_act_b = np.where(active_b, pi_b[:, None, :], 0.0)
+    pi_den_b = pi_act_b.sum(axis=2)
+
+    dir_reps = np.empty((B, m, g), dtype=np.float64)
+    sr_reps = np.empty((B, m, g), dtype=np.float64)
+    obs_reps = np.empty((B, m, g), dtype=np.float64)
+    for mi in range(m):
+        Y_ref_b = M_mat @ Y_ref_p[mi]
+        r_ref_b = Y_ref_b / W_ref_b
+        Y_cell_b = (M_mat @ Y_cell_p[mi].reshape(p, g * k)).reshape(B, g, k)
+        c_rate_b = np.divide(Y_cell_b, W_cell_b, out=np.zeros_like(Y_cell_b), where=active_b)
+        dir_reps[:, mi, :] = (c_rate_b * pi_act_b).sum(axis=2) / pi_den_b
+        obs_b = Y_cell_b.sum(axis=2)
+        exp_b = np.einsum("bgk,bk->bg", W_cell_b, r_ref_b)
+        obs_reps[:, mi, :] = obs_b
+        sr_reps[:, mi, :] = obs_b / exp_b
+
+    return {
+        "direct_rate": dir_reps,
+        "indirect_sr": sr_reps,
+        "obs_total": obs_reps,
+    }
 
 
 def solve_riskstd_python(inp: RiskStdInput) -> RiskStdOutput:
@@ -370,7 +500,9 @@ def solve_riskstd_python(inp: RiskStdInput) -> RiskStdOutput:
     indirect_sr = obs_total / exp_total
     indirect_rate = indirect_sr * ref_mean[:, None]
 
-    # Exact stratified-cluster survey Taylor linearization SEs
+    # Fixed-reference-standard stratified-cluster survey Taylor linearization SEs
+    # (holds reference pi_k and r_k fixed, matching external-standard dstdize;
+    #  see compute_full_reest_taylor_ses and Rao-Wu bootstrap for internal-reference uncertainty)
     taylor_se_direct = np.zeros((m, g), dtype=np.float64)
     taylor_se_sr = np.zeros((m, g), dtype=np.float64)
 
@@ -404,8 +536,8 @@ def solve_riskstd_python(inp: RiskStdInput) -> RiskStdOutput:
                 scale = nh / (nh - 1)
                 var_d += scale * float(np.sum((zf - zf.mean()) ** 2))
                 var_s += scale * float(np.sum((uf - uf.mean()) ** 2))
-            taylor_se_direct[mi, gi] = math.sqrt(max(var_d, 0.0))
-            taylor_se_sr[mi, gi] = math.sqrt(max(var_s, 0.0))
+            taylor_se_direct[mi, gi] = _safe_sqrt_var(var_d)
+            taylor_se_sr[mi, gi] = _safe_sqrt_var(var_s)
 
     # Stratified-cluster Rao-Wu PSU Bootstrap (B replicates)
     boot_mean_direct = np.zeros((m, g), dtype=np.float64)
@@ -525,13 +657,13 @@ def solve_riskstd_numpy_per_person_baseline(inp: RiskStdInput) -> RiskStdOutput:
     out.boot_mean_direct = sum_dir / B
     out.boot_mean_sr = sum_sr / B
     if B > 1:
-        out.boot_se_direct = np.sqrt(np.maximum(0.0, (sq_dir - B * out.boot_mean_direct**2) / (B - 1)))
-        out.boot_se_sr = np.sqrt(np.maximum(0.0, (sq_sr - B * out.boot_mean_sr**2) / (B - 1)))
+        out.boot_se_direct = _safe_sqrt_var_arr((sq_dir - B * out.boot_mean_direct**2) / (B - 1))
+        out.boot_se_sr = _safe_sqrt_var_arr((sq_sr - B * out.boot_mean_sr**2) / (B - 1))
     return out
 
 
 def solve_v28_python(inp: V28Input) -> V28Output:
-    """Vectorized NumPy reference oracle for Mode 2 (exact CMS-HCC V28 2026 scoring)."""
+    """Vectorized NumPy reference oracle for Mode 2 (exact CMS-HCC V28 2026 v3 scoring)."""
     n = inp.n_profiles
     coefs = inp.coefs  # (7, 164)
     sup_lo = inp.suppress_masks[:, 0]
@@ -543,23 +675,6 @@ def solve_v28_python(inp: V28Input) -> V28Output:
     raw_hi = np.ascontiguousarray(inp.profiles[:, 1])
     meta = np.ascontiguousarray(inp.profiles[:, 2])
 
-    # Exact CMS init -> final hierarchy suppression
-    hcc_lo = raw_lo.copy()
-    hcc_hi = raw_hi.copy()
-    for b in range(inp.n_hccs):
-        slo = int(sup_lo[b])
-        shi = int(sup_hi[b])
-        if slo == 0 and shi == 0:
-            continue
-        if b < 64:
-            has_parent = (raw_lo & np.uint64(1 << b)) != 0
-        else:
-            has_parent = (raw_hi & np.uint64(1 << (b - 64))) != 0
-        if slo != 0:
-            hcc_lo = np.where(has_parent, hcc_lo & np.uint64(~slo & MASK64), hcc_lo)
-        if shi != 0:
-            hcc_hi = np.where(has_parent, hcc_hi & np.uint64(~shi & MASK64), hcc_hi)
-
     # Popcount table for bytes (fast vectorized popcount)
     pop_lut = np.array([x.bit_count() for x in range(256)], dtype=np.uint8)
 
@@ -568,6 +683,32 @@ def solve_v28_python(inp: V28Input) -> V28Output:
         return pop_lut[bview].sum(axis=1, dtype=np.int64)
 
     raw_cnt = popcnt64(raw_lo) + popcnt64(raw_hi)
+
+    # Official CMS-HCC V28 v3 conditional CC223 clearing rule (transform.py:103-114):
+    # Clear CC223 (bit 71 -> raw_hi bit 7, 0x80) unless at least one of
+    # {CC221, CC222, CC224, CC225, CC226} (raw_hi bits {5,6,8,9,10}, mask 0x760) is present.
+    # Runs BEFORE map_ccs_to_hccs hierarchy suppression.
+    cc223_cond_mask = np.uint64(0x760)
+    cc223_clear_mask = np.uint64(~0x80 & MASK64)
+    rec_hi = np.where((raw_hi & cc223_cond_mask) == 0, raw_hi & cc223_clear_mask, raw_hi)
+
+    # Exact CMS init -> final hierarchy suppression on recoded CCs
+    hcc_lo = raw_lo.copy()
+    hcc_hi = rec_hi.copy()
+    for b in range(inp.n_hccs):
+        slo = int(sup_lo[b])
+        shi = int(sup_hi[b])
+        if slo == 0 and shi == 0:
+            continue
+        if b < 64:
+            has_parent = (raw_lo & np.uint64(1 << b)) != 0
+        else:
+            has_parent = (rec_hi & np.uint64(1 << (b - 64))) != 0
+        if slo != 0:
+            hcc_lo = np.where(has_parent, hcc_lo & np.uint64(~slo & MASK64), hcc_lo)
+        if shi != 0:
+            hcc_hi = np.where(has_parent, hcc_hi & np.uint64(~shi & MASK64), hcc_hi)
+
     act_cnt = popcnt64(hcc_lo) + popcnt64(hcc_hi)
     total_active = int(act_cnt.sum())
     total_suppressed = int((raw_cnt - act_cnt).sum())

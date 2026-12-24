@@ -1,0 +1,1287 @@
+{
+  "generated_utc": "2026-12-24T15:39:23Z",
+  "hardware": {
+    "cpu": "Apple M4",
+    "arch": "arm64",
+    "os": "macOS 26.7.5",
+    "python": "3.12.13"
+  },
+  "binaries": {
+    "arm64": {
+      "path": "dist/riskadjust_arm64",
+      "bytes": 16637,
+      "sha256": "0b01f122cfc0e644354ce4fb93b2d004f90af38f17131418f0aa6285529acbca",
+      "total_instructions": 1992,
+      "neon_vector_instructions": 87
+    },
+    "neon_c": {
+      "path": "build/riskadjust_c_simd",
+      "bytes": 33968,
+      "sha256": "b99848bb81899351022d5be16428c5bd507e04faadeacc18b48dda0e907b9f82",
+      "flags": "clang -O3 -mcpu=native"
+    },
+    "scalar_c": {
+      "path": "build/riskadjust_c",
+      "bytes": 33968,
+      "sha256": "8e624db1e5ccc94d769053865e6bfafbb0f7da3978314b568e178028dfd188ab",
+      "flags": "clang -O3 -fno-tree-vectorize -fno-slp-vectorize"
+    }
+  },
+  "workloads": {
+    "meps2024_direct_indirect_boot2000": {
+      "input_file": "data/processed/meps2024_riskstd.bin",
+      "input_sha256": "4e7b60e7a03736ed0f8a350f92d13763970d8c61462460940f4cb80d5db0fb05",
+      "reps": 15,
+      "warmup": 2,
+      "cntfrq_hz": {
+        "arm64": 24000000,
+        "neon_c": 1000000000,
+        "scalar_c": 1000000000
+      },
+      "compute_ms": {
+        "arm64": {
+          "median_ms": 22.208,
+          "mean_ms": 22.272,
+          "min_ms": 22.136,
+          "p95_ms": 22.635,
+          "iqr_ms": 0.055
+        },
+        "neon_c": {
+          "median_ms": 41.258,
+          "mean_ms": 41.287,
+          "min_ms": 41.08,
+          "p95_ms": 41.427,
+          "iqr_ms": 0.159
+        },
+        "scalar_c": {
+          "median_ms": 47.5,
+          "mean_ms": 47.593,
+          "min_ms": 47.324,
+          "p95_ms": 48.023,
+          "iqr_ms": 0.339
+        }
+      },
+      "wall_ms": {
+        "arm64": {
+          "median_ms": 25.633,
+          "mean_ms": 25.937,
+          "min_ms": 25.478,
+          "p95_ms": 27.206,
+          "iqr_ms": 0.256
+        },
+        "neon_c": {
+          "median_ms": 44.774,
+          "mean_ms": 44.924,
+          "min_ms": 44.517,
+          "p95_ms": 45.597,
+          "iqr_ms": 0.294
+        },
+        "scalar_c": {
+          "median_ms": 51.034,
+          "mean_ms": 51.387,
+          "min_ms": 50.812,
+          "p95_ms": 52.609,
+          "iqr_ms": 0.828
+        }
+      },
+      "python_baselines_ms": {
+        "python_numpy_psu_matmul": {
+          "median_ms": 147.137,
+          "mean_ms": 147.878,
+          "min_ms": 144.854,
+          "p95_ms": 151.192,
+          "iqr_ms": 3.394
+        },
+        "python_numpy_per_person": {
+          "median_ms": 1446.589,
+          "mean_ms": 1446.125,
+          "min_ms": 1442.779,
+          "p95_ms": 1448.764,
+          "iqr_ms": 3.113
+        }
+      },
+      "speedups": {
+        "arm64_vs_neon_c": 1.86,
+        "arm64_vs_scalar_c": 2.14,
+        "arm64_vs_python_per_person": 65.1,
+        "arm64_vs_python_psu_matmul": 6.6
+      },
+      "oracle_parity": {
+        "arm64": {
+          "max_rel_err": 2.8328816303414297e-15,
+          "max_abs_err_sr": 3.774758283725532e-15
+        },
+        "neon_c": {
+          "max_rel_err": 2.8328816303414297e-15,
+          "max_abs_err_sr": 3.774758283725532e-15
+        },
+        "scalar_c": {
+          "max_rel_err": 2.8328816303414297e-15,
+          "max_abs_err_sr": 3.774758283725532e-15
+        }
+      }
+    },
+    "cms_hrrp_fy2026_boot2000": {
+      "input_file": "data/processed/hrrp_fy2026_riskstd.bin",
+      "input_sha256": "99e8390c8c754174d5a418282bca4d7fba6c05ea4776874d55372203aa9b3c69",
+      "reps": 15,
+      "warmup": 2,
+      "cntfrq_hz": {
+        "arm64": 24000000,
+        "neon_c": 1000000000,
+        "scalar_c": 1000000000
+      },
+      "compute_ms": {
+        "arm64": {
+          "median_ms": 24.081,
+          "mean_ms": 24.084,
+          "min_ms": 23.794,
+          "p95_ms": 24.349,
+          "iqr_ms": 0.287
+        },
+        "neon_c": {
+          "median_ms": 64.211,
+          "mean_ms": 64.3,
+          "min_ms": 62.319,
+          "p95_ms": 66.977,
+          "iqr_ms": 1.955
+        },
+        "scalar_c": {
+          "median_ms": 70.262,
+          "mean_ms": 70.348,
+          "min_ms": 68.774,
+          "p95_ms": 71.751,
+          "iqr_ms": 1.571
+        }
+      },
+      "wall_ms": {
+        "arm64": {
+          "median_ms": 27.369,
+          "mean_ms": 27.392,
+          "min_ms": 26.857,
+          "p95_ms": 27.874,
+          "iqr_ms": 0.39
+        },
+        "neon_c": {
+          "median_ms": 69.056,
+          "mean_ms": 68.636,
+          "min_ms": 66.066,
+          "p95_ms": 71.41,
+          "iqr_ms": 1.985
+        },
+        "scalar_c": {
+          "median_ms": 74.163,
+          "mean_ms": 74.548,
+          "min_ms": 72.635,
+          "p95_ms": 76.251,
+          "iqr_ms": 1.891
+        }
+      },
+      "python_baselines_ms": {
+        "python_numpy_psu_matmul": {
+          "median_ms": 1816.597,
+          "mean_ms": 1818.283,
+          "min_ms": 1814.326,
+          "p95_ms": 1823.195,
+          "iqr_ms": 4.801
+        },
+        "python_numpy_per_person": {
+          "median_ms": 2129.291,
+          "mean_ms": 2133.67,
+          "min_ms": 2125.907,
+          "p95_ms": 2144.161,
+          "iqr_ms": 9.953
+        }
+      },
+      "speedups": {
+        "arm64_vs_neon_c": 2.67,
+        "arm64_vs_scalar_c": 2.92,
+        "arm64_vs_python_per_person": 88.4,
+        "arm64_vs_python_psu_matmul": 75.4
+      },
+      "oracle_parity": {
+        "arm64": {
+          "max_rel_err": 9.330964279479643e-16,
+          "max_abs_err_sr": 8.881784197001252e-16
+        },
+        "neon_c": {
+          "max_rel_err": 9.330964279479643e-16,
+          "max_abs_err_sr": 8.881784197001252e-16
+        },
+        "scalar_c": {
+          "max_rel_err": 9.330964279479643e-16,
+          "max_abs_err_sr": 8.881784197001252e-16
+        }
+      }
+    },
+    "cms_hcc_v28_1m_parity": {
+      "input_file": "data/processed/cms_v28_testvectors_1m.bin",
+      "input_sha256": "9c524b7f743a19e93af8fef80202c373cc7da194148905218362a5e2c2b51456",
+      "reps": 15,
+      "warmup": 2,
+      "cntfrq_hz": {
+        "arm64": 24000000,
+        "neon_c": 1000000000,
+        "scalar_c": 1000000000
+      },
+      "compute_ms": {
+        "arm64": {
+          "median_ms": 22.351,
+          "mean_ms": 22.411,
+          "min_ms": 22.02,
+          "p95_ms": 22.795,
+          "iqr_ms": 0.229
+        },
+        "neon_c": {
+          "median_ms": 37.168,
+          "mean_ms": 37.279,
+          "min_ms": 36.431,
+          "p95_ms": 38.223,
+          "iqr_ms": 0.695
+        },
+        "scalar_c": {
+          "median_ms": 39.296,
+          "mean_ms": 39.296,
+          "min_ms": 38.618,
+          "p95_ms": 39.789,
+          "iqr_ms": 0.3
+        }
+      },
+      "wall_ms": {
+        "arm64": {
+          "median_ms": 49.224,
+          "mean_ms": 54.503,
+          "min_ms": 30.693,
+          "p95_ms": 97.641,
+          "iqr_ms": 15.087
+        },
+        "neon_c": {
+          "median_ms": 59.531,
+          "mean_ms": 60.662,
+          "min_ms": 45.059,
+          "p95_ms": 88.211,
+          "iqr_ms": 16.406
+        },
+        "scalar_c": {
+          "median_ms": 58.913,
+          "mean_ms": 130.849,
+          "min_ms": 47.491,
+          "p95_ms": 408.182,
+          "iqr_ms": 20.082
+        }
+      },
+      "python_baselines_ms": {
+        "python_numpy_vectorized": {
+          "median_ms": 288.243,
+          "mean_ms": 282.469,
+          "min_ms": 238.761,
+          "p95_ms": 317.187,
+          "iqr_ms": 40.821
+        },
+        "python_scalar_rowwise_extrapolated_1m": {
+          "measured_10k_ms": 39.574,
+          "extrapolated_1m_ms": 3957.4
+        }
+      },
+      "speedups": {
+        "arm64_vs_neon_c": 1.66,
+        "arm64_vs_scalar_c": 1.76,
+        "arm64_vs_python_numpy_vec": 12.9,
+        "arm64_vs_python_rowwise": 177.1,
+        "arm64_million_profiles_per_sec": 44.74
+      },
+      "oracle_parity": {
+        "arm64": {
+          "max_abs_err_scores": 4.263256414560601e-14,
+          "exact_suppressed_match": true,
+          "exact_active_match": true,
+          "exact_seg_counts_match": true
+        },
+        "neon_c": {
+          "max_abs_err_scores": 2.842170943040401e-14,
+          "exact_suppressed_match": true,
+          "exact_active_match": true,
+          "exact_seg_counts_match": true
+        },
+        "scalar_c": {
+          "max_abs_err_scores": 2.842170943040401e-14,
+          "exact_suppressed_match": true,
+          "exact_active_match": true,
+          "exact_seg_counts_match": true
+        }
+      }
+    }
+  },
+  "empirical": {
+    "meps_2024": {
+      "analytic_n": 18634,
+      "weighted_pop_millions": 338.86,
+      "ref_means": {
+        "TOTEXP24": 8348.8205,
+        "TOTSLF24": 1118.2184,
+        "OBTOTV24": 7.1116,
+        "ERTOT24": 0.2008
+      },
+      "by_outcome": {
+        "TOTEXP24": [
+          {
+            "group": "INS: Any Private",
+            "weighted_pop_millions": 219.58,
+            "crude": 8369.2771,
+            "direct_std": 9064.3461,
+            "taylor_se_direct": 276.9936,
+            "boot_se_direct": 287.6006,
+            "fay_feuer_ci95": [
+              8529.5098,
+              9615.3043
+            ],
+            "indirect_sr": 1.0895,
+            "indirect_rate": 9095.9093,
+            "taylor_se_sr": 0.033,
+            "boot_se_sr": 0.0207
+          },
+          {
+            "group": "INS: Public Only",
+            "weighted_pop_millions": 97.49,
+            "crude": 9921.7287,
+            "direct_std": 8124.7628,
+            "taylor_se_direct": 385.9737,
+            "boot_se_direct": 403.8022,
+            "fay_feuer_ci95": [
+              7385.7821,
+              8898.5603
+            ],
+            "indirect_sr": 0.9787,
+            "indirect_rate": 8171.2093,
+            "taylor_se_sr": 0.0486,
+            "boot_se_sr": 0.0357
+          },
+          {
+            "group": "INS: Uninsured",
+            "weighted_pop_millions": 21.8,
+            "crude": 1108.5927,
+            "direct_std": 1189.2064,
+            "taylor_se_direct": 140.6947,
+            "boot_se_direct": 146.4594,
+            "fay_feuer_ci95": [
+              929.5374,
+              1480.4628
+            ],
+            "indirect_sr": 0.1568,
+            "indirect_rate": 1309.4036,
+            "taylor_se_sr": 0.0178,
+            "boot_se_sr": 0.0188
+          },
+          {
+            "group": "POV: Poor/Negative (<100% FPL)",
+            "weighted_pop_millions": 36.51,
+            "crude": 8349.2233,
+            "direct_std": 7812.9579,
+            "taylor_se_direct": 490.8999,
+            "boot_se_direct": 495.9355,
+            "fay_feuer_ci95": [
+              6880.3504,
+              8804.0649
+            ],
+            "indirect_sr": 0.9325,
+            "indirect_rate": 7785.1753,
+            "taylor_se_sr": 0.0648,
+            "boot_se_sr": 0.0609
+          },
+          {
+            "group": "POV: Near Poor (100-124% FPL)",
+            "weighted_pop_millions": 12.09,
+            "crude": 8005.9043,
+            "direct_std": 6878.8586,
+            "taylor_se_direct": 616.378,
+            "boot_se_direct": 629.3783,
+            "fay_feuer_ci95": [
+              5723.9109,
+              8138.4569
+            ],
+            "indirect_sr": 0.8657,
+            "indirect_rate": 7227.5032,
+            "taylor_se_sr": 0.0755,
+            "boot_se_sr": 0.0746
+          },
+          {
+            "group": "POV: Low Income (125-199% FPL)",
+            "weighted_pop_millions": 40.25,
+            "crude": 7297.6948,
+            "direct_std": 6742.6121,
+            "taylor_se_direct": 393.981,
+            "boot_se_direct": 419.9821,
+            "fay_feuer_ci95": [
+              5992.4537,
+              7536.4567
+            ],
+            "indirect_sr": 0.8268,
+            "indirect_rate": 6902.837,
+            "taylor_se_sr": 0.0519,
+            "boot_se_sr": 0.0533
+          },
+          {
+            "group": "POV: Middle Income (200-399% FPL)",
+            "weighted_pop_millions": 94.94,
+            "crude": 8002.4613,
+            "direct_std": 8265.4647,
+            "taylor_se_direct": 483.9513,
+            "boot_se_direct": 527.28,
+            "fay_feuer_ci95": [
+              7344.0544,
+              9240.6268
+            ],
+            "indirect_sr": 0.9869,
+            "indirect_rate": 8239.712,
+            "taylor_se_sr": 0.0606,
+            "boot_se_sr": 0.0484
+          },
+          {
+            "group": "POV: High Income (>=400% FPL)",
+            "weighted_pop_millions": 155.07,
+            "crude": 8860.3518,
+            "direct_std": 9079.1114,
+            "taylor_se_direct": 298.9823,
+            "boot_se_direct": 301.555,
+            "fay_feuer_ci95": [
+              8502.4974,
+              9674.4633
+            ],
+            "indirect_sr": 1.0859,
+            "indirect_rate": 9065.942,
+            "taylor_se_sr": 0.0337,
+            "boot_se_sr": 0.0256
+          },
+          {
+            "group": "REG: Northeast",
+            "weighted_pop_millions": 57.12,
+            "crude": 9439.7231,
+            "direct_std": 9283.9374,
+            "taylor_se_direct": 419.7017,
+            "boot_se_direct": 433.5312,
+            "fay_feuer_ci95": [
+              8479.453,
+              10124.4468
+            ],
+            "indirect_sr": 1.1175,
+            "indirect_rate": 9329.5559,
+            "taylor_se_sr": 0.0504,
+            "boot_se_sr": 0.0484
+          },
+          {
+            "group": "REG: Midwest",
+            "weighted_pop_millions": 69.48,
+            "crude": 9496.1352,
+            "direct_std": 9589.3686,
+            "taylor_se_direct": 412.9612,
+            "boot_se_direct": 431.6513,
+            "fay_feuer_ci95": [
+              8796.9531,
+              10415.5563
+            ],
+            "indirect_sr": 1.1425,
+            "indirect_rate": 9538.4643,
+            "taylor_se_sr": 0.0484,
+            "boot_se_sr": 0.0454
+          },
+          {
+            "group": "REG: South",
+            "weighted_pop_millions": 132.09,
+            "crude": 7063.2919,
+            "direct_std": 7010.2666,
+            "taylor_se_direct": 256.1663,
+            "boot_se_direct": 266.1339,
+            "fay_feuer_ci95": [
+              6517.114,
+              7521.2381
+            ],
+            "indirect_sr": 0.8407,
+            "indirect_rate": 7018.4766,
+            "taylor_se_sr": 0.0314,
+            "boot_se_sr": 0.0269
+          },
+          {
+            "group": "REG: West",
+            "weighted_pop_millions": 80.18,
+            "crude": 8695.2794,
+            "direct_std": 8755.5793,
+            "taylor_se_direct": 553.1913,
+            "boot_se_direct": 561.9462,
+            "fay_feuer_ci95": [
+              7704.8185,
+              9872.6181
+            ],
+            "indirect_sr": 1.0575,
+            "indirect_rate": 8828.4764,
+            "taylor_se_sr": 0.0725,
+            "boot_se_sr": 0.0552
+          }
+        ],
+        "TOTSLF24": [
+          {
+            "group": "INS: Any Private",
+            "weighted_pop_millions": 219.58,
+            "crude": 1288.1196,
+            "direct_std": 1341.3731,
+            "taylor_se_direct": 49.8378,
+            "boot_se_direct": 51.4176,
+            "fay_feuer_ci95": [
+              1245.4583,
+              1440.8839
+            ],
+            "indirect_sr": 1.1972,
+            "indirect_rate": 1338.6954,
+            "taylor_se_sr": 0.0428,
+            "boot_se_sr": 0.0183
+          },
+          {
+            "group": "INS: Public Only",
+            "weighted_pop_millions": 97.49,
+            "crude": 873.7361,
+            "direct_std": 670.9949,
+            "taylor_se_direct": 33.2181,
+            "boot_se_direct": 35.3591,
+            "fay_feuer_ci95": [
+              607.46,
+              737.733
+            ],
+            "indirect_sr": 0.6995,
+            "indirect_rate": 782.1479,
+            "taylor_se_sr": 0.0385,
+            "boot_se_sr": 0.0317
+          },
+          {
+            "group": "INS: Uninsured",
+            "weighted_pop_millions": 21.8,
+            "crude": 500.1363,
+            "direct_std": 581.3059,
+            "taylor_se_direct": 77.5671,
+            "boot_se_direct": 81.1475,
+            "fay_feuer_ci95": [
+              439.3044,
+              742.9759
+            ],
+            "indirect_sr": 0.522,
+            "indirect_rate": 583.6663,
+            "taylor_se_sr": 0.0684,
+            "boot_se_sr": 0.0698
+          },
+          {
+            "group": "POV: Poor/Negative (<100% FPL)",
+            "weighted_pop_millions": 36.51,
+            "crude": 437.1705,
+            "direct_std": 501.4061,
+            "taylor_se_direct": 54.6296,
+            "boot_se_direct": 56.2673,
+            "fay_feuer_ci95": [
+              400.078,
+              614.0874
+            ],
+            "indirect_sr": 0.396,
+            "indirect_rate": 442.8638,
+            "taylor_se_sr": 0.0345,
+            "boot_se_sr": 0.0329
+          },
+          {
+            "group": "POV: Near Poor (100-124% FPL)",
+            "weighted_pop_millions": 12.09,
+            "crude": 470.8566,
+            "direct_std": 484.9783,
+            "taylor_se_direct": 89.9041,
+            "boot_se_direct": 97.4977,
+            "fay_feuer_ci95": [
+              325.0431,
+              676.4915
+            ],
+            "indirect_sr": 0.4101,
+            "indirect_rate": 458.5267,
+            "taylor_se_sr": 0.0585,
+            "boot_se_sr": 0.0619
+          },
+          {
+            "group": "POV: Low Income (125-199% FPL)",
+            "weighted_pop_millions": 40.25,
+            "crude": 846.1028,
+            "direct_std": 805.3429,
+            "taylor_se_direct": 81.2065,
+            "boot_se_direct": 83.4319,
+            "fay_feuer_ci95": [
+              654.0727,
+              972.2009
+            ],
+            "indirect_sr": 0.7547,
+            "indirect_rate": 843.8812,
+            "taylor_se_sr": 0.0838,
+            "boot_se_sr": 0.0764
+          },
+          {
+            "group": "POV: Middle Income (200-399% FPL)",
+            "weighted_pop_millions": 94.94,
+            "crude": 954.7035,
+            "direct_std": 984.431,
+            "taylor_se_direct": 53.1226,
+            "boot_se_direct": 53.3983,
+            "fay_feuer_ci95": [
+              883.0537,
+              1091.3259
+            ],
+            "indirect_sr": 0.8808,
+            "indirect_rate": 984.9382,
+            "taylor_se_sr": 0.0473,
+            "boot_se_sr": 0.0414
+          },
+          {
+            "group": "POV: High Income (>=400% FPL)",
+            "weighted_pop_millions": 155.07,
+            "crude": 1499.798,
+            "direct_std": 1495.4738,
+            "taylor_se_direct": 58.1467,
+            "boot_se_direct": 59.5069,
+            "fay_feuer_ci95": [
+              1383.6647,
+              1611.6538
+            ],
+            "indirect_sr": 1.3162,
+            "indirect_rate": 1471.775,
+            "taylor_se_sr": 0.0509,
+            "boot_se_sr": 0.0291
+          },
+          {
+            "group": "REG: Northeast",
+            "weighted_pop_millions": 57.12,
+            "crude": 1109.8723,
+            "direct_std": 1089.4227,
+            "taylor_se_direct": 76.7708,
+            "boot_se_direct": 79.9833,
+            "fay_feuer_ci95": [
+              944.1423,
+              1245.0358
+            ],
+            "indirect_sr": 0.9714,
+            "indirect_rate": 1086.214,
+            "taylor_se_sr": 0.0665,
+            "boot_se_sr": 0.0636
+          },
+          {
+            "group": "REG: Midwest",
+            "weighted_pop_millions": 69.48,
+            "crude": 1220.8863,
+            "direct_std": 1220.8942,
+            "taylor_se_direct": 71.396,
+            "boot_se_direct": 72.6785,
+            "fay_feuer_ci95": [
+              1084.956,
+              1364.8278
+            ],
+            "indirect_sr": 1.0889,
+            "indirect_rate": 1217.6111,
+            "taylor_se_sr": 0.0639,
+            "boot_se_sr": 0.0589
+          },
+          {
+            "group": "REG: South",
+            "weighted_pop_millions": 132.09,
+            "crude": 1006.0373,
+            "direct_std": 1009.3611,
+            "taylor_se_direct": 55.6518,
+            "boot_se_direct": 56.3453,
+            "fay_feuer_ci95": [
+              903.2204,
+              1121.4016
+            ],
+            "indirect_sr": 0.9012,
+            "indirect_rate": 1007.7507,
+            "taylor_se_sr": 0.0507,
+            "boot_se_sr": 0.041
+          },
+          {
+            "group": "REG: West",
+            "weighted_pop_millions": 80.18,
+            "crude": 1220.0144,
+            "direct_std": 1235.2495,
+            "taylor_se_direct": 83.6446,
+            "boot_se_direct": 87.0874,
+            "fay_feuer_ci95": [
+              1076.7379,
+              1404.5752
+            ],
+            "indirect_sr": 1.1077,
+            "indirect_rate": 1238.653,
+            "taylor_se_sr": 0.0757,
+            "boot_se_sr": 0.0643
+          }
+        ],
+        "OBTOTV24": [
+          {
+            "group": "INS: Any Private",
+            "weighted_pop_millions": 219.58,
+            "crude": 7.4432,
+            "direct_std": 7.7796,
+            "taylor_se_direct": 0.1901,
+            "boot_se_direct": 0.1993,
+            "fay_feuer_ci95": [
+              7.4114,
+              8.2844
+            ],
+            "indirect_sr": 1.0952,
+            "indirect_rate": 7.7883,
+            "taylor_se_sr": 0.0263,
+            "boot_se_sr": 0.0134
+          },
+          {
+            "group": "INS: Public Only",
+            "weighted_pop_millions": 97.49,
+            "crude": 7.652,
+            "direct_std": 6.6383,
+            "taylor_se_direct": 0.2431,
+            "boot_se_direct": 0.2445,
+            "fay_feuer_ci95": [
+              6.1703,
+              7.2434
+            ],
+            "indirect_sr": 0.9508,
+            "indirect_rate": 6.7617,
+            "taylor_se_sr": 0.0294,
+            "boot_se_sr": 0.0226
+          },
+          {
+            "group": "INS: Uninsured",
+            "weighted_pop_millions": 21.8,
+            "crude": 1.3543,
+            "direct_std": 1.3818,
+            "taylor_se_direct": 0.1922,
+            "boot_se_direct": 0.2013,
+            "fay_feuer_ci95": [
+              1.031,
+              1.9132
+            ],
+            "indirect_sr": 0.2221,
+            "indirect_rate": 1.5793,
+            "taylor_se_sr": 0.0353,
+            "boot_se_sr": 0.0352
+          },
+          {
+            "group": "POV: Poor/Negative (<100% FPL)",
+            "weighted_pop_millions": 36.51,
+            "crude": 6.332,
+            "direct_std": 5.9873,
+            "taylor_se_direct": 0.441,
+            "boot_se_direct": 0.4383,
+            "fay_feuer_ci95": [
+              5.154,
+              6.9886
+            ],
+            "indirect_sr": 0.8539,
+            "indirect_rate": 6.0727,
+            "taylor_se_sr": 0.0645,
+            "boot_se_sr": 0.0574
+          },
+          {
+            "group": "POV: Near Poor (100-124% FPL)",
+            "weighted_pop_millions": 12.09,
+            "crude": 5.3258,
+            "direct_std": 4.9184,
+            "taylor_se_direct": 0.3747,
+            "boot_se_direct": 0.3822,
+            "fay_feuer_ci95": [
+              4.2115,
+              5.7892
+            ],
+            "indirect_sr": 0.7155,
+            "indirect_rate": 5.0885,
+            "taylor_se_sr": 0.0555,
+            "boot_se_sr": 0.0549
+          },
+          {
+            "group": "POV: Low Income (125-199% FPL)",
+            "weighted_pop_millions": 40.25,
+            "crude": 5.6399,
+            "direct_std": 5.3001,
+            "taylor_se_direct": 0.284,
+            "boot_se_direct": 0.2892,
+            "fay_feuer_ci95": [
+              4.758,
+              5.9871
+            ],
+            "indirect_sr": 0.7637,
+            "indirect_rate": 5.4308,
+            "taylor_se_sr": 0.0408,
+            "boot_se_sr": 0.0395
+          },
+          {
+            "group": "POV: Middle Income (200-399% FPL)",
+            "weighted_pop_millions": 94.94,
+            "crude": 6.3942,
+            "direct_std": 6.5298,
+            "taylor_se_direct": 0.2398,
+            "boot_se_direct": 0.2461,
+            "fay_feuer_ci95": [
+              6.0683,
+              7.1287
+            ],
+            "indirect_sr": 0.9178,
+            "indirect_rate": 6.527,
+            "taylor_se_sr": 0.0343,
+            "boot_se_sr": 0.0288
+          },
+          {
+            "group": "POV: High Income (>=400% FPL)",
+            "weighted_pop_millions": 155.07,
+            "crude": 8.2555,
+            "direct_std": 8.4122,
+            "taylor_se_direct": 0.2474,
+            "boot_se_direct": 0.2596,
+            "fay_feuer_ci95": [
+              7.9343,
+              9.0234
+            ],
+            "indirect_sr": 1.174,
+            "indirect_rate": 8.3493,
+            "taylor_se_sr": 0.0319,
+            "boot_se_sr": 0.0217
+          },
+          {
+            "group": "REG: Northeast",
+            "weighted_pop_millions": 57.12,
+            "crude": 8.267,
+            "direct_std": 8.1856,
+            "taylor_se_direct": 0.3564,
+            "boot_se_direct": 0.3607,
+            "fay_feuer_ci95": [
+              7.5019,
+              9.0092
+            ],
+            "indirect_sr": 1.149,
+            "indirect_rate": 8.1711,
+            "taylor_se_sr": 0.0493,
+            "boot_se_sr": 0.0453
+          },
+          {
+            "group": "REG: Midwest",
+            "weighted_pop_millions": 69.48,
+            "crude": 7.3134,
+            "direct_std": 7.3183,
+            "taylor_se_direct": 0.2696,
+            "boot_se_direct": 0.2832,
+            "fay_feuer_ci95": [
+              6.7995,
+              7.9732
+            ],
+            "indirect_sr": 1.0275,
+            "indirect_rate": 7.3075,
+            "taylor_se_sr": 0.0375,
+            "boot_se_sr": 0.037
+          },
+          {
+            "group": "REG: South",
+            "weighted_pop_millions": 132.09,
+            "crude": 6.4664,
+            "direct_std": 6.457,
+            "taylor_se_direct": 0.2651,
+            "boot_se_direct": 0.2732,
+            "fay_feuer_ci95": [
+              5.9478,
+              7.1047
+            ],
+            "indirect_sr": 0.9074,
+            "indirect_rate": 6.4532,
+            "taylor_se_sr": 0.0376,
+            "boot_se_sr": 0.0285
+          },
+          {
+            "group": "REG: West",
+            "weighted_pop_millions": 80.18,
+            "crude": 7.1763,
+            "direct_std": 7.2655,
+            "taylor_se_direct": 0.2914,
+            "boot_se_direct": 0.2961,
+            "fay_feuer_ci95": [
+              6.7056,
+              7.9628
+            ],
+            "indirect_sr": 1.0218,
+            "indirect_rate": 7.2667,
+            "taylor_se_sr": 0.0416,
+            "boot_se_sr": 0.0375
+          }
+        ],
+        "ERTOT24": [
+          {
+            "group": "INS: Any Private",
+            "weighted_pop_millions": 219.58,
+            "crude": 0.1594,
+            "direct_std": 0.1726,
+            "taylor_se_direct": 0.0064,
+            "boot_se_direct": 0.0065,
+            "fay_feuer_ci95": [
+              0.1603,
+              0.4619
+            ],
+            "indirect_sr": 0.858,
+            "indirect_rate": 0.1723,
+            "taylor_se_sr": 0.0317,
+            "boot_se_sr": 0.0212
+          },
+          {
+            "group": "INS: Public Only",
+            "weighted_pop_millions": 97.49,
+            "crude": 0.3193,
+            "direct_std": 0.2892,
+            "taylor_se_direct": 0.0141,
+            "boot_se_direct": 0.0139,
+            "fay_feuer_ci95": [
+              0.2623,
+              0.5728
+            ],
+            "indirect_sr": 1.3318,
+            "indirect_rate": 0.2675,
+            "taylor_se_sr": 0.05,
+            "boot_se_sr": 0.0348
+          },
+          {
+            "group": "INS: Uninsured",
+            "weighted_pop_millions": 21.8,
+            "crude": 0.0886,
+            "direct_std": 0.1002,
+            "taylor_se_direct": 0.0187,
+            "boot_se_direct": 0.0201,
+            "fay_feuer_ci95": [
+              0.067,
+              0.4031
+            ],
+            "indirect_sr": 0.4958,
+            "indirect_rate": 0.0996,
+            "taylor_se_sr": 0.0652,
+            "boot_se_sr": 0.0687
+          },
+          {
+            "group": "POV: Poor/Negative (<100% FPL)",
+            "weighted_pop_millions": 36.51,
+            "crude": 0.2886,
+            "direct_std": 0.2588,
+            "taylor_se_direct": 0.0176,
+            "boot_se_direct": 0.0174,
+            "fay_feuer_ci95": [
+              0.2255,
+              0.5454
+            ],
+            "indirect_sr": 1.2659,
+            "indirect_rate": 0.2542,
+            "taylor_se_sr": 0.0843,
+            "boot_se_sr": 0.0797
+          },
+          {
+            "group": "POV: Near Poor (100-124% FPL)",
+            "weighted_pop_millions": 12.09,
+            "crude": 0.2937,
+            "direct_std": 0.2623,
+            "taylor_se_direct": 0.0304,
+            "boot_se_direct": 0.032,
+            "fay_feuer_ci95": [
+              0.206,
+              0.5568
+            ],
+            "indirect_sr": 1.2878,
+            "indirect_rate": 0.2586,
+            "taylor_se_sr": 0.142,
+            "boot_se_sr": 0.138
+          },
+          {
+            "group": "POV: Low Income (125-199% FPL)",
+            "weighted_pop_millions": 40.25,
+            "crude": 0.2742,
+            "direct_std": 0.2578,
+            "taylor_se_direct": 0.0189,
+            "boot_se_direct": 0.0199,
+            "fay_feuer_ci95": [
+              0.222,
+              0.5451
+            ],
+            "indirect_sr": 1.2511,
+            "indirect_rate": 0.2512,
+            "taylor_se_sr": 0.0854,
+            "boot_se_sr": 0.0832
+          },
+          {
+            "group": "POV: Middle Income (200-399% FPL)",
+            "weighted_pop_millions": 94.94,
+            "crude": 0.2012,
+            "direct_std": 0.2045,
+            "taylor_se_direct": 0.0098,
+            "boot_se_direct": 0.0098,
+            "fay_feuer_ci95": [
+              0.1857,
+              0.4918
+            ],
+            "indirect_sr": 1.0113,
+            "indirect_rate": 0.2031,
+            "taylor_se_sr": 0.0488,
+            "boot_se_sr": 0.0424
+          },
+          {
+            "group": "POV: High Income (>=400% FPL)",
+            "weighted_pop_millions": 155.07,
+            "crude": 0.1536,
+            "direct_std": 0.1629,
+            "taylor_se_direct": 0.0081,
+            "boot_se_direct": 0.0083,
+            "fay_feuer_ci95": [
+              0.1474,
+              0.4534
+            ],
+            "indirect_sr": 0.8142,
+            "indirect_rate": 0.1635,
+            "taylor_se_sr": 0.0397,
+            "boot_se_sr": 0.03
+          },
+          {
+            "group": "REG: Northeast",
+            "weighted_pop_millions": 57.12,
+            "crude": 0.1967,
+            "direct_std": 0.1961,
+            "taylor_se_direct": 0.012,
+            "boot_se_direct": 0.0123,
+            "fay_feuer_ci95": [
+              0.1733,
+              0.4847
+            ],
+            "indirect_sr": 0.982,
+            "indirect_rate": 0.1972,
+            "taylor_se_sr": 0.0623,
+            "boot_se_sr": 0.057
+          },
+          {
+            "group": "REG: Midwest",
+            "weighted_pop_millions": 69.48,
+            "crude": 0.2111,
+            "direct_std": 0.2133,
+            "taylor_se_direct": 0.0105,
+            "boot_se_direct": 0.0104,
+            "fay_feuer_ci95": [
+              0.1932,
+              0.5002
+            ],
+            "indirect_sr": 1.0607,
+            "indirect_rate": 0.213,
+            "taylor_se_sr": 0.0529,
+            "boot_se_sr": 0.0487
+          },
+          {
+            "group": "REG: South",
+            "weighted_pop_millions": 132.09,
+            "crude": 0.2065,
+            "direct_std": 0.2039,
+            "taylor_se_direct": 0.0091,
+            "boot_se_direct": 0.0092,
+            "fay_feuer_ci95": [
+              0.1864,
+              0.491
+            ],
+            "indirect_sr": 1.0158,
+            "indirect_rate": 0.204,
+            "taylor_se_sr": 0.0454,
+            "boot_se_sr": 0.0344
+          },
+          {
+            "group": "REG: West",
+            "weighted_pop_millions": 80.18,
+            "crude": 0.1855,
+            "direct_std": 0.1873,
+            "taylor_se_direct": 0.0124,
+            "boot_se_direct": 0.0123,
+            "fay_feuer_ci95": [
+              0.1638,
+              0.4768
+            ],
+            "indirect_sr": 0.9335,
+            "indirect_rate": 0.1875,
+            "taylor_se_sr": 0.0616,
+            "boot_se_sr": 0.0526
+          }
+        ]
+      }
+    },
+    "cms_hrrp_fy2026": {
+      "reported_pairs": 11720,
+      "reported_hospitals": 2833,
+      "pct_hospitals_any_err_gt_1": 83.23,
+      "by_region": [
+        {
+          "region": "Northeast",
+          "n_pairs": 1865,
+          "crude_pred_pct": 15.171,
+          "direct_std_pred_pct": 15.2279,
+          "direct_std_exp_pct": 15.0599,
+          "pred_over_exp_ratio": 1.0112,
+          "byar_ci95_pred_over_exp": [
+            0.9995,
+            1.0231
+          ],
+          "indirect_sr_pred": 1.0162,
+          "boot_se_sr_pred": 0.0039
+        },
+        {
+          "region": "Midwest",
+          "n_pairs": 2824,
+          "crude_pred_pct": 14.9815,
+          "direct_std_pred_pct": 15.0156,
+          "direct_std_exp_pct": 15.0596,
+          "pred_over_exp_ratio": 0.9971,
+          "byar_ci95_pred_over_exp": [
+            0.9876,
+            1.0067
+          ],
+          "indirect_sr_pred": 1.0023,
+          "boot_se_sr_pred": 0.0033
+        },
+        {
+          "region": "South",
+          "n_pairs": 4751,
+          "crude_pred_pct": 15.1691,
+          "direct_std_pred_pct": 15.062,
+          "direct_std_exp_pct": 14.9779,
+          "pred_over_exp_ratio": 1.0055,
+          "byar_ci95_pred_over_exp": [
+            0.9982,
+            1.0129
+          ],
+          "indirect_sr_pred": 1.0052,
+          "boot_se_sr_pred": 0.0021
+        },
+        {
+          "region": "West",
+          "n_pairs": 2280,
+          "crude_pred_pct": 14.4352,
+          "direct_std_pred_pct": 14.5771,
+          "direct_std_exp_pct": 14.6621,
+          "pred_over_exp_ratio": 0.9942,
+          "byar_ci95_pred_over_exp": [
+            0.9834,
+            1.005
+          ],
+          "indirect_sr_pred": 0.9728,
+          "boot_se_sr_pred": 0.0044
+        }
+      ],
+      "by_condition": {
+        "READM-30-AMI-HRRP": {
+          "n_hospitals_reported": 1736,
+          "n_with_numeric_discharges": 1240,
+          "mean_err": 1.0017554147465437,
+          "median_err": 0.99945,
+          "pct_err_gt_1": 49.65437788018433,
+          "unweighted_oe_ratio": 1.0027980799861065,
+          "discharge_weighted_oe_ratio": 1.0014881446549158,
+          "mean_pred_rate_pct": 13.42197874423963,
+          "mean_exp_rate_pct": 13.38452776497696
+        },
+        "READM-30-CABG-HRRP": {
+          "n_hospitals_reported": 878,
+          "n_with_numeric_discharges": 363,
+          "mean_err": 1.0017890660592255,
+          "median_err": 0.99995,
+          "pct_err_gt_1": 49.88610478359909,
+          "unweighted_oe_ratio": 1.0023297993989526,
+          "discharge_weighted_oe_ratio": 1.003985117455742,
+          "mean_pred_rate_pct": 10.675471298405467,
+          "mean_exp_rate_pct": 10.650657403189067
+        },
+        "READM-30-COPD-HRRP": {
+          "n_hospitals_reported": 2323,
+          "n_with_numeric_discharges": 1545,
+          "mean_err": 1.0011331037451572,
+          "median_err": 0.9969,
+          "pct_err_gt_1": 47.22341799397331,
+          "unweighted_oe_ratio": 1.0014103180730936,
+          "discharge_weighted_oe_ratio": 1.009278657219837,
+          "mean_pred_rate_pct": 18.001378820490743,
+          "mean_exp_rate_pct": 17.976026904864398
+        },
+        "READM-30-HF-HRRP": {
+          "n_hospitals_reported": 2621,
+          "n_with_numeric_discharges": 2316,
+          "mean_err": 1.0014392598244946,
+          "median_err": 0.9983,
+          "pct_err_gt_1": 48.91262876764594,
+          "unweighted_oe_ratio": 1.0017861341962302,
+          "discharge_weighted_oe_ratio": 0.9983467482060844,
+          "mean_pred_rate_pct": 19.381564326592905,
+          "mean_exp_rate_pct": 19.347007974055703
+        },
+        "READM-30-HIP-KNEE-HRRP": {
+          "n_hospitals_reported": 1447,
+          "n_with_numeric_discharges": 253,
+          "mean_err": 1.0039854181064272,
+          "median_err": 0.9916,
+          "pct_err_gt_1": 47.89219073946096,
+          "unweighted_oe_ratio": 1.0064313689409596,
+          "discharge_weighted_oe_ratio": 0.9262005285317615,
+          "mean_pred_rate_pct": 5.49132992398065,
+          "mean_exp_rate_pct": 5.456238838977195
+        },
+        "READM-30-PN-HRRP": {
+          "n_hospitals_reported": 2715,
+          "n_with_numeric_discharges": 2320,
+          "mean_err": 1.001486114180479,
+          "median_err": 0.9955,
+          "pct_err_gt_1": 46.81399631675875,
+          "unweighted_oe_ratio": 1.0024945424751743,
+          "discharge_weighted_oe_ratio": 1.009061143469784,
+          "mean_pred_rate_pct": 15.597372670349909,
+          "mean_exp_rate_pct": 15.558561178637202
+        }
+      }
+    },
+    "cms_hcc_v28_2026_software_parity": {
+      "disclaimer": "SOFTWARE-PARITY TEST VECTORS ONLY: Profiles are deterministic bitmask test vectors exercising official CMS-HCC V28 2026 coefficients, 115 HCCs, 60 hierarchy rules, and 11 interactions -- NOT real patient claims or SynPUF data.",
+      "n_profiles": 1000000,
+      "total_active_hccs": 8982856,
+      "total_suppressed_hccs": 1333072,
+      "suppression_rate_pct": 12.92,
+      "by_segment": [
+        {
+          "segment": "CNA",
+          "n_profiles": 142196,
+          "mean_raf": 8.5043,
+          "sd_raf": 5.5979
+        },
+        {
+          "segment": "CPA",
+          "n_profiles": 142065,
+          "mean_raf": 8.688,
+          "sd_raf": 6.0903
+        },
+        {
+          "segment": "CFA",
+          "n_profiles": 143441,
+          "mean_raf": 10.0142,
+          "sd_raf": 7.2114
+        },
+        {
+          "segment": "CND",
+          "n_profiles": 143383,
+          "mean_raf": 12.5273,
+          "sd_raf": 12.0533
+        },
+        {
+          "segment": "CPD",
+          "n_profiles": 142712,
+          "mean_raf": 12.041,
+          "sd_raf": 11.7555
+        },
+        {
+          "segment": "CFD",
+          "n_profiles": 143619,
+          "mean_raf": 13.1534,
+          "sd_raf": 11.9881
+        },
+        {
+          "segment": "INS",
+          "n_profiles": 142584,
+          "mean_raf": 6.9358,
+          "sd_raf": 4.3484
+        }
+      ]
+    }
+  }
+}

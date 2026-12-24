@@ -1,0 +1,186 @@
+{
+  "meps_2024": {
+    "source": "AHRQ MEPS 2024 Full-Year Consolidated PUF (HC-256)",
+    "raw_total_records": 19140,
+    "positive_weight_records": 18683,
+    "analytic_n": 18634,
+    "dropped_missing_health_or_region": 49,
+    "weighted_population": 338864218.89238,
+    "n_outcomes": 4,
+    "outcomes": [
+      "TOTEXP24",
+      "TOTSLF24",
+      "OBTOTV24",
+      "ERTOT24"
+    ],
+    "n_strata_k": 16,
+    "strata_names": [
+      "0-17_M_ExcVG",
+      "0-17_M_GoodFairPoor",
+      "0-17_F_ExcVG",
+      "0-17_F_GoodFairPoor",
+      "18-34_M_ExcVG",
+      "18-34_M_GoodFairPoor",
+      "18-34_F_ExcVG",
+      "18-34_F_GoodFairPoor",
+      "35-54_M_ExcVG",
+      "35-54_M_GoodFairPoor",
+      "35-54_F_ExcVG",
+      "35-54_F_GoodFairPoor",
+      "55+_M_ExcVG",
+      "55+_M_GoodFairPoor",
+      "55+_F_ExcVG",
+      "55+_F_GoodFairPoor"
+    ],
+    "n_groups_g": 12,
+    "group_names": [
+      "INS: Any Private",
+      "INS: Public Only",
+      "INS: Uninsured",
+      "POV: Poor/Negative (<100% FPL)",
+      "POV: Near Poor (100-124% FPL)",
+      "POV: Low Income (125-199% FPL)",
+      "POV: Middle Income (200-399% FPL)",
+      "POV: High Income (>=400% FPL)",
+      "REG: Northeast",
+      "REG: Midwest",
+      "REG: South",
+      "REG: West"
+    ],
+    "n_partitions": 3,
+    "n_varstr": 105,
+    "n_psus": 264,
+    "min_cell_n": 14,
+    "boot_reps": 2000,
+    "boot_seed_hex": "0x20240256a15c0de1",
+    "binary_bytes": 1118944
+  },
+  "cms_hrrp_fy2026": {
+    "source": "CMS FY 2026 Hospital Readmissions Reduction Program (dataset 9n3s-kdb3, 07/01/2021-06/30/2024)",
+    "raw_total_rows": 18330,
+    "total_facilities": 3055,
+    "reported_hospital_condition_pairs": 11720,
+    "suppressed_pairs": 6610,
+    "reported_unique_hospitals": 2833,
+    "hospitals_with_any_err_gt_1": 2358,
+    "pct_hospitals_with_any_err_gt_1": 83.23,
+    "max_abs_err_minus_pred_over_exp": 6.467559875944495e-05,
+    "regions": [
+      "Northeast",
+      "Midwest",
+      "South",
+      "West"
+    ],
+    "measures": [
+      "READM-30-AMI-HRRP",
+      "READM-30-CABG-HRRP",
+      "READM-30-COPD-HRRP",
+      "READM-30-HF-HRRP",
+      "READM-30-HIP-KNEE-HRRP",
+      "READM-30-PN-HRRP"
+    ],
+    "by_condition": {
+      "READM-30-AMI-HRRP": {
+        "n_hospitals_reported": 1736,
+        "n_with_numeric_discharges": 1240,
+        "mean_err": 1.0017554147465437,
+        "median_err": 0.99945,
+        "pct_err_gt_1": 49.65437788018433,
+        "unweighted_oe_ratio": 1.0027980799861065,
+        "discharge_weighted_oe_ratio": 1.0014881446549158,
+        "mean_pred_rate_pct": 13.42197874423963,
+        "mean_exp_rate_pct": 13.38452776497696
+      },
+      "READM-30-CABG-HRRP": {
+        "n_hospitals_reported": 878,
+        "n_with_numeric_discharges": 363,
+        "mean_err": 1.0017890660592255,
+        "median_err": 0.99995,
+        "pct_err_gt_1": 49.88610478359909,
+        "unweighted_oe_ratio": 1.0023297993989526,
+        "discharge_weighted_oe_ratio": 1.003985117455742,
+        "mean_pred_rate_pct": 10.675471298405467,
+        "mean_exp_rate_pct": 10.650657403189067
+      },
+      "READM-30-COPD-HRRP": {
+        "n_hospitals_reported": 2323,
+        "n_with_numeric_discharges": 1545,
+        "mean_err": 1.0011331037451572,
+        "median_err": 0.9969,
+        "pct_err_gt_1": 47.22341799397331,
+        "unweighted_oe_ratio": 1.0014103180730936,
+        "discharge_weighted_oe_ratio": 1.009278657219837,
+        "mean_pred_rate_pct": 18.001378820490743,
+        "mean_exp_rate_pct": 17.976026904864398
+      },
+      "READM-30-HF-HRRP": {
+        "n_hospitals_reported": 2621,
+        "n_with_numeric_discharges": 2316,
+        "mean_err": 1.0014392598244946,
+        "median_err": 0.9983,
+        "pct_err_gt_1": 48.91262876764594,
+        "unweighted_oe_ratio": 1.0017861341962302,
+        "discharge_weighted_oe_ratio": 0.9983467482060844,
+        "mean_pred_rate_pct": 19.381564326592905,
+        "mean_exp_rate_pct": 19.347007974055703
+      },
+      "READM-30-HIP-KNEE-HRRP": {
+        "n_hospitals_reported": 1447,
+        "n_with_numeric_discharges": 253,
+        "mean_err": 1.0039854181064272,
+        "median_err": 0.9916,
+        "pct_err_gt_1": 47.89219073946096,
+        "unweighted_oe_ratio": 1.0064313689409596,
+        "discharge_weighted_oe_ratio": 0.9262005285317615,
+        "mean_pred_rate_pct": 5.49132992398065,
+        "mean_exp_rate_pct": 5.456238838977195
+      },
+      "READM-30-PN-HRRP": {
+        "n_hospitals_reported": 2715,
+        "n_with_numeric_discharges": 2320,
+        "mean_err": 1.001486114180479,
+        "median_err": 0.9955,
+        "pct_err_gt_1": 46.81399631675875,
+        "unweighted_oe_ratio": 1.0024945424751743,
+        "discharge_weighted_oe_ratio": 1.009061143469784,
+        "mean_pred_rate_pct": 15.597372670349909,
+        "mean_exp_rate_pct": 15.558561178637202
+      }
+    },
+    "boot_reps": 2000,
+    "boot_seed_hex": "0x20269b35c0de0001",
+    "binary_bytes": 422016
+  },
+  "cms_hcc_v28_2026": {
+    "source": "CMS-HCC V28 2026 Midyear/Final Model Software (CMS_HCC_v28_2026_T_package_v3.zip)",
+    "disclaimer": "SOFTWARE-PARITY TEST VECTORS ONLY: Profiles are deterministic bitmask test vectors exercising official CMS-HCC V28 2026 coefficients, 115 HCCs, 60 hierarchy rules, and 11 interactions -- NOT real patient claims or SynPUF data.",
+    "n_profiles": 1000000,
+    "n_exhaustive_unit_vectors": 1581,
+    "n_stress_vectors": 998419,
+    "n_segments": 7,
+    "segments": [
+      "CNA",
+      "CPA",
+      "CFA",
+      "CND",
+      "CPD",
+      "CFD",
+      "INS"
+    ],
+    "n_hccs": 115,
+    "n_nonempty_hierarchy_rules": 60,
+    "n_interactions": 11,
+    "n_terms_per_segment": 164,
+    "segment_profile_counts": {
+      "CNA": 142196,
+      "CPA": 142065,
+      "CFA": 143441,
+      "CND": 143383,
+      "CPD": 142712,
+      "CFD": 143619,
+      "INS": 142584
+    },
+    "vector_seed_hex": "0x20260028c354cc01",
+    "binary_bytes": 24011712
+  }
+}

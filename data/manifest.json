@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "generated_utc": "2026-12-24T15:17:57Z",
+  "sources": {
+    "h256dat.zip": {
+      "url": "https://meps.ahrq.gov/mepsweb/data_files/pufs/h256/h256dat.zip",
+      "referer": "https://meps.ahrq.gov/mepsweb/data_stats/download_data_files_detail.jsp?cboPufNumber=HC-256",
+      "agency": "AHRQ MEPS"
+    },
+    "h256stu.txt": {
+      "url": "https://meps.ahrq.gov/mepsweb/data_stats/download_data/pufs/h256/h256stu.txt",
+      "referer": "https://meps.ahrq.gov/mepsweb/data_stats/download_data_files_detail.jsp?cboPufNumber=HC-256",
+      "agency": "AHRQ MEPS"
+    },
+    "FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv": {
+      "url": "https://data.cms.gov/provider-data/api/1/datastore/query/9n3s-kdb3/0/download?format=csv",
+      "referer": "https://data.cms.gov/provider-data/dataset/9n3s-kdb3",
+      "agency": "CMS Provider Data Catalog (9n3s-kdb3)"
+    },
+    "2026-midyear-final-model-software-python.zip": {
+      "url": "https://www.cms.gov/files/zip/2026-midyear-final-model-software-python.zip",
+      "referer": "https://www.cms.gov/medicare/payment/medicare-advantage-rates-statistics/risk-adjustment/2026-model-software/icd-10-mappings",
+      "agency": "CMS Risk Adjustment"
+    }
+  },
+  "files": {
+    "data/raw/2026-midyear-final-model-software-python.zip": {
+      "bytes": 332632,
+      "sha256": "b47ed086d8a1cae0bf860526168ecffee07cb8d46766825a72fc21d57dbd47be"
+    },
+    "data/raw/FY_2026_Hospital_Readmissions_Reduction_Program_Hospital.csv": {
+      "bytes": 2092811,
+      "sha256": "71728e7eeb7f9dd5e329c3d3fe25c6f39b23fcb35ae82cbafa7621c2de6d6d7d"
+    },
+    "data/raw/h256dat.zip": {
+      "bytes": 6125967,
+      "sha256": "334d0515e4d7973f1bd365ada73dcdd38b5b32ab7f5f745b1badf61e552550e9"
+    },
+    "data/raw/h256stu.txt": {
+      "bytes": 418362,
+      "sha256": "1ac6107bbd15856c3f1d4d9bc6db32501ea260543b91eb8d86e5dd4f1e5e3736"
+    },
+    "data/processed/meps2024_riskstd.bin": {
+      "bytes": 1118944,
+      "sha256": "4e7b60e7a03736ed0f8a350f92d13763970d8c61462460940f4cb80d5db0fb05"
+    },
+    "data/processed/hrrp_fy2026_riskstd.bin": {
+      "bytes": 422016,
+      "sha256": "99e8390c8c754174d5a418282bca4d7fba6c05ea4776874d55372203aa9b3c69"
+    },
+    "data/processed/cms_v28_testvectors_1m.bin": {
+      "bytes": 24011712,
+      "sha256": "9c524b7f743a19e93af8fef80202c373cc7da194148905218362a5e2c2b51456"
+    },
+    "data/processed/cms_v28_tables.json": {
+      "bytes": 26348,
+      "sha256": "db7d3a126e0d458305ff11baf1ef338faa2ddf82ea9ec35abd51b2ec3c9b35a8"
+    },
+    "data/processed/data_summary.json": {
+      "bytes": 5928,
+      "sha256": "54bfbd2123f17f35a77970082e2de8071d040f146797e4563a16fcecbb27efdd"
+    }
+  }
+}

@@ -1,10 +1,10 @@
 {
-  "generated_utc": "2026-12-24T16:09:18Z",
+  "generated_utc": "2026-12-25T03:15:24Z",
   "hardware": {
-    "cpu": "Apple M5 Max",
+    "cpu": "Apple M4",
     "arch": "arm64",
-    "os": "macOS 27.3.1",
-    "python": "3.13.18"
+    "os": "macOS 26.7.5",
+    "python": "3.12.13"
   },
   "binaries": {
     "arm64": {
@@ -19,14 +19,14 @@
     },
     "neon_c": {
       "path": "build/riskadjust_c_simd",
-      "bytes": 50608,
-      "sha256": "a12f3201fd06b5f782b82fc7dfc5e24ca680e89485ede5c6f72c634ab2a36f9c",
+      "bytes": 50656,
+      "sha256": "60cdcab1a56b7edb41e9a5218f911f778f79519f89abe56e6690863d8745af61",
       "flags": "clang -O3 -mcpu=native (algorithm-matched NEON intrinsics)"
     },
     "scalar_c": {
       "path": "build/riskadjust_c",
       "bytes": 33968,
-      "sha256": "585bfe64c871ee9bb7e25ca68568712e7f0333f8fb9e71694bc29af52f486c6f",
+      "sha256": "00fe1cc5f932ddd34d943bb54043cef52a62010c61687965edcba0a6f48ba384",
       "flags": "clang -O3 -fno-tree-vectorize -fno-slp-vectorize"
     }
   },
@@ -44,73 +44,73 @@
       },
       "compute_ms": {
         "arm64": {
-          "median_ms": 19.393,
-          "mean_ms": 19.498,
-          "min_ms": 19.068,
-          "p95_ms": 20.052,
-          "iqr_ms": 0.264
+          "median_ms": 21.268,
+          "mean_ms": 21.21,
+          "min_ms": 20.978,
+          "p95_ms": 21.351,
+          "iqr_ms": 0.176
         },
         "neon_c": {
-          "median_ms": 19.394,
-          "mean_ms": 19.452,
-          "min_ms": 19.162,
-          "p95_ms": 19.867,
-          "iqr_ms": 0.277
+          "median_ms": 21.193,
+          "mean_ms": 21.245,
+          "min_ms": 20.865,
+          "p95_ms": 21.792,
+          "iqr_ms": 0.166
         },
         "scalar_c": {
-          "median_ms": 43.767,
-          "mean_ms": 43.864,
-          "min_ms": 42.985,
-          "p95_ms": 44.494,
-          "iqr_ms": 0.798
+          "median_ms": 46.8,
+          "mean_ms": 46.79,
+          "min_ms": 46.423,
+          "p95_ms": 47.143,
+          "iqr_ms": 0.281
         }
       },
       "wall_ms": {
         "arm64": {
-          "median_ms": 21.768,
-          "mean_ms": 22.092,
-          "min_ms": 21.328,
-          "p95_ms": 23.435,
-          "iqr_ms": 0.834
+          "median_ms": 23.996,
+          "mean_ms": 24.09,
+          "min_ms": 23.83,
+          "p95_ms": 24.503,
+          "iqr_ms": 0.264
         },
         "neon_c": {
-          "median_ms": 21.918,
-          "mean_ms": 22.024,
-          "min_ms": 21.428,
-          "p95_ms": 22.838,
-          "iqr_ms": 0.393
+          "median_ms": 24.012,
+          "mean_ms": 24.131,
+          "min_ms": 23.514,
+          "p95_ms": 24.908,
+          "iqr_ms": 0.434
         },
         "scalar_c": {
-          "median_ms": 45.973,
-          "mean_ms": 46.23,
-          "min_ms": 45.303,
-          "p95_ms": 47.329,
-          "iqr_ms": 1.317
+          "median_ms": 49.417,
+          "mean_ms": 49.591,
+          "min_ms": 49.181,
+          "p95_ms": 50.347,
+          "iqr_ms": 0.411
         }
       },
       "python_baselines_ms": {
         "python_numpy_psu_matmul": {
-          "median_ms": 127.294,
-          "mean_ms": 126.571,
-          "min_ms": 124.515,
-          "p95_ms": 127.844,
-          "iqr_ms": 1.695,
+          "median_ms": 142.123,
+          "mean_ms": 145.974,
+          "min_ms": 140.138,
+          "p95_ms": 154.307,
+          "iqr_ms": 7.761,
           "reps": 3
         },
         "python_numpy_per_person": {
-          "median_ms": 1295.214,
-          "mean_ms": 1287.431,
-          "min_ms": 1270.442,
-          "p95_ms": 1296.495,
-          "iqr_ms": 13.098,
+          "median_ms": 1455.599,
+          "mean_ms": 1455.048,
+          "min_ms": 1442.527,
+          "p95_ms": 1465.876,
+          "iqr_ms": 12.246,
           "reps": 3
         }
       },
       "speedups": {
         "arm64_vs_neon_c": 1.0,
-        "arm64_vs_scalar_c": 2.26,
-        "arm64_vs_python_per_person": 66.8,
-        "arm64_vs_python_psu_matmul": 6.6
+        "arm64_vs_scalar_c": 2.2,
+        "arm64_vs_python_per_person": 68.4,
+        "arm64_vs_python_psu_matmul": 6.7
       },
       "oracle_parity": {
         "arm64": {
@@ -140,73 +140,73 @@
       },
       "compute_ms": {
         "arm64": {
-          "median_ms": 21.165,
-          "mean_ms": 21.16,
-          "min_ms": 20.928,
-          "p95_ms": 21.396,
-          "iqr_ms": 0.199
+          "median_ms": 23.058,
+          "mean_ms": 23.181,
+          "min_ms": 22.87,
+          "p95_ms": 23.628,
+          "iqr_ms": 0.399
         },
         "neon_c": {
-          "median_ms": 21.643,
-          "mean_ms": 21.711,
-          "min_ms": 21.284,
-          "p95_ms": 22.2,
-          "iqr_ms": 0.273
+          "median_ms": 23.332,
+          "mean_ms": 23.389,
+          "min_ms": 23.154,
+          "p95_ms": 23.66,
+          "iqr_ms": 0.382
         },
         "scalar_c": {
-          "median_ms": 59.575,
-          "mean_ms": 59.637,
-          "min_ms": 59.133,
-          "p95_ms": 60.202,
-          "iqr_ms": 0.32
+          "median_ms": 65.075,
+          "mean_ms": 65.288,
+          "min_ms": 64.368,
+          "p95_ms": 66.349,
+          "iqr_ms": 1.183
         }
       },
       "wall_ms": {
         "arm64": {
-          "median_ms": 23.525,
-          "mean_ms": 23.61,
-          "min_ms": 23.136,
-          "p95_ms": 24.254,
-          "iqr_ms": 0.289
+          "median_ms": 25.549,
+          "mean_ms": 25.633,
+          "min_ms": 25.036,
+          "p95_ms": 26.46,
+          "iqr_ms": 0.611
         },
         "neon_c": {
-          "median_ms": 24.093,
-          "mean_ms": 24.203,
-          "min_ms": 23.714,
-          "p95_ms": 25.145,
-          "iqr_ms": 0.311
+          "median_ms": 25.987,
+          "mean_ms": 25.929,
+          "min_ms": 25.303,
+          "p95_ms": 26.371,
+          "iqr_ms": 0.668
         },
         "scalar_c": {
-          "median_ms": 61.839,
-          "mean_ms": 61.99,
-          "min_ms": 61.194,
-          "p95_ms": 62.698,
-          "iqr_ms": 0.527
+          "median_ms": 67.683,
+          "mean_ms": 67.722,
+          "min_ms": 66.323,
+          "p95_ms": 69.206,
+          "iqr_ms": 1.639
         }
       },
       "python_baselines_ms": {
         "python_numpy_psu_matmul": {
-          "median_ms": 1721.828,
-          "mean_ms": 1720.278,
-          "min_ms": 1714.103,
-          "p95_ms": 1724.595,
-          "iqr_ms": 5.4,
+          "median_ms": 1794.006,
+          "mean_ms": 1794.641,
+          "min_ms": 1788.87,
+          "p95_ms": 1800.341,
+          "iqr_ms": 6.087,
           "reps": 3
         },
         "python_numpy_per_person": {
-          "median_ms": 1836.698,
-          "mean_ms": 1835.89,
-          "min_ms": 1822.141,
-          "p95_ms": 1847.616,
-          "iqr_ms": 13.344,
+          "median_ms": 2123.511,
+          "mean_ms": 2119.075,
+          "min_ms": 2108.919,
+          "p95_ms": 2124.667,
+          "iqr_ms": 7.938,
           "reps": 3
         }
       },
       "speedups": {
-        "arm64_vs_neon_c": 1.02,
-        "arm64_vs_scalar_c": 2.81,
-        "arm64_vs_python_per_person": 86.8,
-        "arm64_vs_python_psu_matmul": 81.4
+        "arm64_vs_neon_c": 1.01,
+        "arm64_vs_scalar_c": 2.82,
+        "arm64_vs_python_per_person": 92.1,
+        "arm64_vs_python_psu_matmul": 77.8
       },
       "oracle_parity": {
         "arm64": {
@@ -236,71 +236,71 @@
       },
       "compute_ms": {
         "arm64": {
-          "median_ms": 20.559,
-          "mean_ms": 20.641,
-          "min_ms": 20.452,
-          "p95_ms": 21.013,
-          "iqr_ms": 0.238
+          "median_ms": 22.661,
+          "mean_ms": 22.794,
+          "min_ms": 22.098,
+          "p95_ms": 23.811,
+          "iqr_ms": 0.532
         },
         "neon_c": {
-          "median_ms": 29.494,
-          "mean_ms": 29.518,
-          "min_ms": 29.054,
-          "p95_ms": 30.066,
-          "iqr_ms": 0.421
+          "median_ms": 21.941,
+          "mean_ms": 21.97,
+          "min_ms": 21.382,
+          "p95_ms": 22.608,
+          "iqr_ms": 0.463
         },
         "scalar_c": {
-          "median_ms": 34.46,
-          "mean_ms": 34.583,
-          "min_ms": 34.257,
-          "p95_ms": 35.229,
-          "iqr_ms": 0.318
+          "median_ms": 38.323,
+          "mean_ms": 39.116,
+          "min_ms": 37.55,
+          "p95_ms": 42.139,
+          "iqr_ms": 1.333
         }
       },
       "wall_ms": {
         "arm64": {
-          "median_ms": 27.637,
-          "mean_ms": 28.871,
-          "min_ms": 26.717,
-          "p95_ms": 34.125,
-          "iqr_ms": 0.926
+          "median_ms": 32.092,
+          "mean_ms": 34.375,
+          "min_ms": 30.194,
+          "p95_ms": 43.835,
+          "iqr_ms": 6.617
         },
         "neon_c": {
-          "median_ms": 36.48,
-          "mean_ms": 36.72,
-          "min_ms": 35.671,
-          "p95_ms": 37.882,
-          "iqr_ms": 0.94
+          "median_ms": 31.749,
+          "mean_ms": 34.91,
+          "min_ms": 29.679,
+          "p95_ms": 43.801,
+          "iqr_ms": 9.074
         },
         "scalar_c": {
-          "median_ms": 41.522,
-          "mean_ms": 41.682,
-          "min_ms": 40.903,
-          "p95_ms": 42.569,
-          "iqr_ms": 0.945
+          "median_ms": 48.623,
+          "mean_ms": 51.349,
+          "min_ms": 45.54,
+          "p95_ms": 64.674,
+          "iqr_ms": 8.537
         }
       },
       "python_baselines_ms": {
         "python_numpy_vectorized": {
-          "median_ms": 229.762,
-          "mean_ms": 235.953,
-          "min_ms": 228.9,
-          "p95_ms": 247.254,
-          "iqr_ms": 10.149,
+          "median_ms": 248.687,
+          "mean_ms": 258.996,
+          "min_ms": 241.896,
+          "p95_ms": 282.633,
+          "iqr_ms": 22.254,
           "reps": 3
         },
         "python_scalar_rowwise_extrapolated_1m": {
           "measured_profiles": 10000,
-          "measured_10k_ms": 39.326,
-          "extrapolated_1m_ms": 3932.6
+          "measured_10k_ms": 40.277,
+          "extrapolated_1m_ms": 4027.7
         }
       },
       "speedups": {
-        "arm64_vs_neon_c": 1.43,
-        "arm64_vs_scalar_c": 1.68,
-        "arm64_vs_python_numpy_vec": 11.2,
-        "arm64_vs_python_rowwise_extrapolated": 191.3,
-        "arm64_million_profiles_per_sec": 48.64
+        "arm64_vs_neon_c": 0.97,
+        "arm64_vs_scalar_c": 1.69,
+        "arm64_vs_python_numpy_vec": 11.0,
+        "arm64_vs_python_rowwise_extrapolated": 177.7,
+        "arm64_million_profiles_per_sec": 44.13
       },
       "oracle_parity": {
         "arm64": {

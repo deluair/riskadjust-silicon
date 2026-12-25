@@ -15,47 +15,47 @@
 
 ## Controlled Apple Silicon Benchmark Results (15 Interleaved Native Reps)
 
-Every timing below is taken directly from [`data/benchmark_results.json`](data/benchmark_results.json) on **Apple M5 Max (`macOS 27.3.1`, arm64)** using 2 warmups followed by **15 interleaved repetitions** for all three native binaries (rotating engine order each rep) and **3 repetitions** for Python/NumPy baselines. All three native binaries read **`CNTVCT_EL0`** with live **`CNTFRQ_EL0`** (`24,000,000 Hz` on `dist/riskadjust_arm64`; `1,000,000,000 Hz` on macOS-SDK-linked C binaries), allocate and **symmetrically pre-touch** all output and workspace pages **outside** the timed compute window, and run the **exact same algorithm**:
-- `build/riskadjust_c_simd` (**Matched NEON-C**, `clang -O3 -mcpu=native` with `<arm_neon.h>`) implements the exact same Mode 1 `[tile][p][8]` transpose, L1-resident `P × 4` strip, 16-accumulator `vfmaq_laneq_f64` microkernel, and NEON `.2d` post-reduction, plus the exact same Mode 2 2-profile interleaved NEON `.2d` byte-LUT scoring and split fast-skip interactions.
+Every timing below is taken directly from [`data/benchmark_results.json`](data/benchmark_results.json) on **Apple M4 (`macOS 26.7.5`, arm64)** using 2 warmups followed by **15 interleaved repetitions** for all three native binaries (rotating engine order each rep) and **3 repetitions** for Python/NumPy baselines. *(Original published Apple M5 Max timings and the verified Apple M5 Max Track 5 fair-C re-audit are preserved transparently in the [Pure ARM64+NEON vs. Rust / C (LLVM)](#pure-arm64neon-vs-rust--c-llvm-does-it-make-sense-here) section below.)* All three native binaries read **`CNTVCT_EL0`** with live **`CNTFRQ_EL0`** (`24,000,000 Hz` on `dist/riskadjust_arm64`; `1,000,000,000 Hz` on macOS-SDK-linked C binaries), allocate and **symmetrically pre-touch** all output and workspace pages **outside** the timed compute window, and run the **exact same algorithm**:
+- `build/riskadjust_c_simd` (**Fair Matched NEON-C**, `clang -O3 -mcpu=native` with `<arm_neon.h>`) implements the exact same Mode 1 `[tile][p][8]` transpose, L1-resident `P × 4` strip, 16-accumulator `vfmaq_laneq_f64` microkernel, and NEON `.2d` post-reduction, plus the exact same Mode 2 2-profile interleaved NEON `.2d` byte-LUT scoring in an isolated `restrict` hot kernel (`score_v28_hot_neon`) with stepped LUT pointers and hoisted unconditional interaction-coefficient loads (`fcsel`).
 - `build/riskadjust_c` (**Scalar-C**, `clang -O3 -fno-tree-vectorize -fno-slp-vectorize`) runs the scalar reference with the same pre-timer allocation and page pre-touch.
 
 ![riskadjust-silicon benchmark and empirical results](assets/riskadjust_benchmark.png)
 
 ### Kernel Compute Latency & Controlled Speedup Summary
 
-| Workload | Raw ARM64+NEON (`16,637 B`) | Matched NEON-C (`-O3 -mcpu=native`) | Scalar-C (`-O3 no-vec`) | Python / NumPy Baselines *(3 reps)* | vs Matched NEON-C | vs Scalar-C | vs Python / NumPy | Oracle Parity (Class A) |
+| Workload | Raw ARM64+NEON (`16,637 B`) | Fair Matched NEON-C (`-O3 -mcpu=native`) | Scalar-C (`-O3 no-vec`) | Python / NumPy Baselines *(3 reps)* | vs Matched NEON-C | vs Scalar-C | vs Python / NumPy | Oracle Parity (Class A) |
 | :--- | ---: | ---: | ---: | :--- | ---: | ---: | ---: | :--- |
-| **Mode 1: AHRQ MEPS 2024** (`N=18,634`, `B=2,000` Rao-Wu PSU Boot) | **19.39 ms** | 19.39 ms | 43.77 ms | 127.29 ms *(PSU matmul)* / 1,295.21 ms *(per-person)* | **1.00x** | **2.26x** | **6.6x** *(PSU)* / **66.8x** *(per-person)* | `max_rel = 2.83e-15` |
-| **Mode 1: CMS FY 2026 HRRP** (`N=11,720`, `2,833` hosps, `B=2,000` Boot) | **21.17 ms** | 21.64 ms | 59.58 ms | 1,721.83 ms *(PSU matmul)* / 1,836.70 ms *(per-person)* | **1.02x** | **2.81x** | **81.4x** *(PSU)* / **86.8x** *(per-person)* | `max_rel = 9.33e-16` |
-| **Mode 2: CMS-HCC V28 v3 Parity** (`1,000,000` profiles, 115 HCCs, 7 segs) | **20.56 ms** (**48.64M/s**) | 29.49 ms | 34.46 ms | 229.76 ms *(NumPy vec)* / ~3,932.6 ms *(row-wise, extrapolated from 10k rows)* | **1.43x** | **1.68x** | **11.2x** *(NumPy vec)* / **191.3x** *(row-wise\*)* | `max_abs = 4.26e-14` |
+| **Mode 1: AHRQ MEPS 2024** (`N=18,634`, `B=2,000` Rao-Wu PSU Boot) | **21.27 ms** | **21.19 ms** | 46.80 ms | 142.12 ms *(PSU matmul)* / 1,455.60 ms *(per-person)* | **1.00x** | **2.20x** | **6.7x** *(PSU)* / **68.4x** *(per-person)* | `max_rel = 2.83e-15` |
+| **Mode 1: CMS FY 2026 HRRP** (`N=11,720`, `2,833` hosps, `B=2,000` Boot) | **23.06 ms** | 23.33 ms | 65.08 ms | 1,794.01 ms *(PSU matmul)* / 2,123.51 ms *(per-person)* | **1.01x** | **2.82x** | **77.8x** *(PSU)* / **92.1x** *(per-person)* | `max_rel = 9.33e-16` |
+| **Mode 2: CMS-HCC V28 v3 Parity** (`1,000,000` profiles, 115 HCCs, 7 segs) | 22.66 ms (`44.13M/s`) | **21.94 ms** (`45.58M/s`) | 38.32 ms | 248.69 ms *(NumPy vec)* / ~4,027.7 ms *(row-wise, extrapolated from 10k rows)* | **0.97x** *(fair-C wins; M5 Max `0.950x`)* | **1.69x** | **11.0x** *(NumPy vec)* / **177.7x** *(row-wise\*)* | `max_abs = 4.26e-14` (`0.00e+00` fair-C vs ARM64) |
 
-*\*Pure-Python scalar row-wise V28 time (`~3,932.6 ms`) is linearly extrapolated from `10,000` measured profiles (`39.33 ms`). All other timings are directly measured full runs.*
+*\*Pure-Python scalar row-wise V28 time (`~4,027.7 ms`) is linearly extrapolated from `10,000` measured profiles (`40.28 ms`). All other timings are directly measured full runs.*
 
 End-to-end wall-clock medians (including process spawn, private file read, input validation, pre-touch, compute, and inode-alias-checked `ftruncate` + write):
-- **MEPS 2024:** ARM64 `21.77 ms` vs Matched NEON-C `21.92 ms` vs Scalar-C `45.97 ms`
-- **CMS FY 2026 HRRP:** ARM64 `23.53 ms` vs Matched NEON-C `24.09 ms` vs Scalar-C `61.84 ms`
-- **CMS-HCC V28 1M (24 MB in + 8 MB out):** ARM64 `27.64 ms` vs Matched NEON-C `36.48 ms` vs Scalar-C `41.52 ms`
+- **MEPS 2024:** ARM64 `24.00 ms` vs Fair Matched NEON-C `24.01 ms` vs Scalar-C `49.42 ms`
+- **CMS FY 2026 HRRP:** ARM64 `25.55 ms` vs Fair Matched NEON-C `25.99 ms` vs Scalar-C `67.68 ms`
+- **CMS-HCC V28 1M (24 MB in + 8 MB out):** ARM64 `32.09 ms` vs Fair Matched NEON-C `31.75 ms` vs Scalar-C `48.62 ms`
 
 ### Binary Provenance & SHA-256 Receipts
 
 | Artifact | Size | Instructions / Flags | SHA-256 |
 | :--- | ---: | :--- | :--- |
 | `dist/riskadjust_arm64` | **16,637 B** | 2,120 insns / **135 NEON ops** (`108` arith/bit + `27` `eor.16b` clears; `0` imports, `0` `x18`, `CNTVCT_EL0`) | `7e039bd7481610e790d1ccdf0b1041f03998c15b2056ff32d49c63502c03b245` |
-| `build/riskadjust_c_simd` | 50,608 B | `clang -O3 -mcpu=native` (algorithm-matched `<arm_neon.h>`) | `a12f3201fd06b5f782b82fc7dfc5e24ca680e89485ede5c6f72c634ab2a36f9c` |
-| `build/riskadjust_c` | 33,968 B | `clang -O3 -fno-tree-vectorize -fno-slp-vectorize` | `585bfe64c871ee9bb7e25ca68568712e7f0333f8fb9e71694bc29af52f486c6f` |
+| `build/riskadjust_c_simd` | 50,656 B | `clang -O3 -mcpu=native` (fair algorithm-matched `<arm_neon.h>`) | `60cdcab1a56b7edb41e9a5218f911f778f79519f89abe56e6690863d8745af61` |
+| `build/riskadjust_c` | 33,968 B | `clang -O3 -fno-tree-vectorize -fno-slp-vectorize` | `00fe1cc5f932ddd34d943bb54043cef52a62010c61687965edcba0a6f48ba384` |
 
 ---
 
 ## Architecture & Honest Controlled Performance Analysis
 
-1. **Mode 1 — Parity With Matched `-O3 -mcpu=native` NEON-C (`1.00x–1.02x`), `2.26x–2.81x` Over Scalar-C:**
+1. **Mode 1 — Parity With Matched `-O3 -mcpu=native` NEON-C (`1.00x–1.01x`), `2.20x–2.82x` Over Scalar-C:**
    - Respondent records are aggregated once into PSU × `(group, stratum)` sufficient statistics and transposed into 64-byte-aligned `[tile][psu][8]` strips.
    - Inside the bootstrap loop, **4 Rao-Wu replicates** are generated into a compact `P × 4` multiplier strip via SplitMix64 + `UMULH` range reduction and multiplied across `P` PSUs using **`16` FP64 NEON accumulators (`v16..v31`)** with 2x PSU unrolling (`LDP Q` + `FMLA.2D` by lane), followed by a 4-stratum paired `LDP Q` + dual `FDIV.2D` reduction loop.
-   - When the exact same strip layout, 16-accumulator tiling, and NEON `.2d` reduction are compiled in C with Apple Clang `-O3 -mcpu=native`, hand-assembled ARM64 matches C performance (`19.39 vs 19.39 ms` on MEPS; `21.17 vs 21.64 ms` on HRRP) while using **one-third the binary size** (`16.6 KB` vs `50.6 KB`) and **zero C runtime or linker**.
-2. **Mode 2 — Genuine `1.43x` Win Over Matched NEON-C (`48.64M` profiles/sec):**
+   - When the exact same strip layout, 16-accumulator tiling, and NEON `.2d` reduction are compiled in C with Apple Clang `-O3 -mcpu=native`, hand-assembled ARM64 matches C performance (`21.27 vs 21.19 ms` on MEPS; `23.06 vs 23.33 ms` on HRRP on Apple M4; `19.39 vs 19.39 ms` and `21.17 vs 21.64 ms` on Apple M5 Max) while using **one-third the binary size** (`16.6 KB` vs `50.7 KB`) and **zero C runtime or linker**.
+2. **Mode 2 — Fair-C Beats Raw ARM64 Once Ternary Load Hoisting Unblocks `fcsel` (`0.950x` M5 Max / `0.97x` M4, Bit-Exact):**
    - Official CMS-HCC V28 v3 `CC223` conditional clearing executes branchlessly (`TST` + `BIC` + `CSEL`) prior to `init -> final` 128-bit hierarchy suppression (`RBIT` + `CLZ` + `BIC`) and NEON 128-bit popcounts (`CNT.16B` + `ADDV.16B` + `UMOV`).
    - Pairs of profiles `(i, i+1)` score side-by-side in **4 independent NEON `.2d` accumulators (`v0..v3`, 8 FP64 lanes)** using rotating temp register pairs across 15 byte-LUT lookups, in-register `v30.2d` active/suppressed counters (zero per-pair RAM traffic), and split branchless (`FCSEL`) disease-disease vs disabled interactions.
-   - Even against algorithm-matched 2-profile NEON-C (`29.49 ms`), hand-scheduled register allocation avoids Clang's stack spills across the bit-scan + 15-byte LUT loop, achieving **`20.56 ms`** (**`1.43x`** vs matched NEON-C, **`1.68x`** vs Scalar-C, **`11.2x`** vs vectorized NumPy).
+   - The original C baseline (`29.49 ms` vs `20.56 ms` ARM64, `1.43x` on M5 Max) suffered a Clang codegen handicap rather than an algorithmic deficiency: `add += (v1 && v2) ? c_inter[nodis_tbl[idx].j] : 0.0` prevented Clang from speculating the load across the ternary guard, forcing data-dependent `b.eq` branch mispredictions (`~7.9 ms` penalty across 1M profiles), compounded by `220` stack spills in monolithic `run_mode2_v28` without `restrict`. Extracting `score_v28_hot_neon()` with a compact `restrict` `V28Ctx`, stepped `lut_a`/`lut_b += 256`, and hoisted unconditional `double cv = ci[...];` enables `fcsel` and reduces stack/FP memory ops to `56`, flipping Mode 2 to **`0.950x`** on Apple M5 Max (`18.33 ms` vs `19.30 ms` ARM64) and **`0.97x`** on Apple M4 (`21.94 ms` vs `22.66 ms` ARM64) with **bit-exact `0.00e+00`** parity vs `dist/riskadjust_arm64`.
 
 ---
 
@@ -159,25 +159,29 @@ bash scripts/verify.sh
    - CMS HRRP `Predicted` and `Expected` rates are already empirical-Bayes shrunken via hierarchical logistic models; our Mode 1 regional standardization aggregates hospital-level published rates and clusters bootstrap resamples by hospital (`Facility ID`), rather than re-estimating patient-level GLMMs from claims.
 4. **Where We Lose (Honest Hardware & Engineering Tradeoffs):**
    - **Apple Silicon macOS only:** `dist/riskadjust_arm64` emits raw macOS ARM64 Mach-O with XNU `svc #0x80` syscalls. It does not run on x86_64 or Linux (use portable `baselines/c/riskadjust_c.c` there).
-   - **No Mode 1 speed edge over algorithm-matched NEON-C:** Once `riskadjust_c_simd.c` uses the exact same `P × 4` strip, 16-accumulator tiling, and NEON `.2d` reduction, Apple Clang `-O3 -mcpu=native` matches raw ARM64 on Mode 1 (`1.00x–1.02x`). Raw ARM64's advantages on Mode 1 are binary footprint (`16.6 KB` vs `50.6 KB`) and zero external toolchain/libc dependency; its true compute win over matched NEON-C is on Mode 2 (`1.43x`).
+   - **No compute speed edge over fair algorithm-matched NEON-C on Mode 1 or Mode 2:** Once `riskadjust_c_simd.c` uses the exact same `P × 4` strip and 16-accumulator tiling on Mode 1 (`1.00x–1.01x`), plus hoisted unconditional interaction-coefficient loads (`fcsel`) and an isolated `restrict` hot kernel on Mode 2 (`0.950x` on Apple M5 Max; `0.97x` on Apple M4), Apple Clang `-O3 -mcpu=native` matches Mode 1 and **beats** hand-emitted ARM64 by `3%–5%` on Mode 2 with bit-exact parity. Raw ARM64's advantages here are binary footprint (`16.6 KB` vs `50.7 KB`), zero external toolchain/libc dependency, and bare-metal auditability.
    - **Single-threaded compute:** Both Mode 1 and Mode 2 run single-core. On multi-million-patient production batches or `B > 50,000` bootstraps, a multi-threaded `pthreads`/GCD C/Rust harness across multiple performance cores will outperform this single-core binary.
-   - **Wall-clock I/O overhead on Mode 2:** For `1,000,000` V28 profiles (`24 MB` input + `8 MB` output), raw compute is `20.56 ms`, while full-file private read + output write pushes wall-clock median to `27.64 ms` (narrowing the end-to-end wall-clock advantage over matched NEON-C from `1.43x` compute down to `1.32x` wall-clock).
+   - **Wall-clock I/O overhead on Mode 2:** For `1,000,000` V28 profiles (`24 MB` input + `8 MB` output), raw compute is `22.66 ms` on M4 (`20.56 ms` on M5 Max), while full-file private read + output write pushes wall-clock median to `32.09 ms` (vs `31.75 ms` for fair NEON-C, `0.99x` wall-clock).
    - **High-cardinality `P × G × K` memory footprint:** Mode 1 materializes dense `[P × (1+M)(K + G*K)]` PSU tables (`~2.2 MB` on MEPS and HRRP). On extreme sparse `P × G × K` problems, sparse per-observation streaming would use less memory.
-   - **Zero-libc maintenance cost:** Hand-assembling `2,120` instructions yields a `16.6 KB` zero-import binary and a `1.43x` Mode 2 win over matched NEON-C, at significantly higher authoring effort than C.
+   - **Zero-libc maintenance cost:** Hand-assembling `2,120` instructions yields a `16.6 KB` zero-import binary, but fair `-O3 -mcpu=native` C now matches or beats its compute latency at far lower authoring and maintenance effort.
 
 ---
 
 ## Pure ARM64+NEON vs. Rust / C (LLVM): Does It Make Sense Here?
 
-> **Empirical Verdict (riskadjust-silicon):** **Yes for peak single-core kernel speed (`1.43×` faster than matched NEON-C / LLVM) — with standard maintenance caveats.** Third-largest raw-silicon win (+43% vs matched NEON-C on V28 1M profiles at 48.6M/s; 1.00–1.02× on MEPS/HRRP): hand-fused 115-HCC bitmask hierarchy zeroing + SIMD dot beats Clang's loop codegen. For cross-platform (`x86_64`/Linux), multi-threaded, or team-maintained deployments, zero-dependency Rust (`std::arch::aarch64`) or C (`<arm_neon.h>`) remains the pragmatic default, reserving pure raw ARM64 assembly for this exact inner microkernel.
+> **Empirical Verdict (`riskadjust-silicon` — `RECLASSIFIED_PARITY` / Fair-C Wins):** **No for peak kernel speed (`0.950×` on Apple M5 Max, `0.97×` on Apple M4 against fair `-O3 -mcpu=native` NEON-C); yes only for ultra-compact zero-import Mach-O packaging (`16,637 B`) and bare-metal auditability.**
+>
+> **Fair-C Re-Audit Disclosure (100% Transparency):** The original published benchmark reported a **`1.43×`** Mode 2 win on Apple M5 Max (`20.56 ms` ARM64 vs `29.49 ms` `orig_c_simd`; live M5 Max re-run `19.30 ms` vs `27.39 ms` = `1.419×`, with `-mcpu=native` already present in `scripts/verify.sh:21-22`). Disassembly audit (`otool -tvj`) proved this was an **LLVM non-speculative ternary load + spill handicap** on an identical algorithm—not a hand-assembly win: `add += (v1 && v2) ? c_inter[nodis_tbl[idx].j] : 0.0` (and `v2 ? c_inter[dis_tbl[idx].j] : 0.0`) forbade Clang from speculating the load across the ternary guard, emitting data-dependent `b.eq` branches (~`7.9 ms` misprediction penalty across 1M profiles), compounded by `220` stack spills in monolithic `run_mode2_v28` without `restrict`. Hoisting `double cv = ci[...];` ahead of the ternary inside an isolated `restrict` `score_v28_hot_neon()` with stepped LUT pointers enables branchless `fcsel` and flips the result in C's favor on **both** Apple M5 Max (**`18.33 ms` vs `19.30 ms`, `0.950×`**, wall `0.952×`) and Apple M4 (**`21.94 ms` vs `22.66 ms`, `0.97×`**), with **BIT-EXACT parity (`max_abs = 0.00e+00`, `max_rel = 0.00e+00`)** across all `1,000,000` scores, 7 `seg_counts`, 7 `seg_sums`, and 7 `seg_sq_sums`. For production, cross-platform (`x86_64`/Linux), or multi-threaded deployments, standard Rust (`std::arch::aarch64`) or C (`<arm_neon.h>`) is strictly preferred.
 
 | Comparison Dimension | Raw ARM64+NEON (this binary) | Matched NEON-C / LLVM (`-O3 -mcpu=native`) | Scalar-C (`-O3` no-vec) | High-Level Baseline |
 | :--- | :--- | :--- | :--- | :--- |
-| **Primary Workload** (`CMS-HCC V28 1,000,000 Profiles (MEPS/HRRP: 1.00–1.02×)`) | **`20.56 ms`** (`1.00×`) | `29.49 ms` (**`1.43×`**) | `34.46 ms` (`1.68×`) | 229.76 ms (3,933 ms row) (`11.2×` vs NumPy vec (191× row-wise)) |
-| **Binary Footprint & Imports** | **`16,637 B`**, `168` NEON/Q ops, **`0` libc/libm imports** | `33,968 B` (`clang`/LLVM; same backend as `rustc`) | ~`34–51 KiB` (`libm`) | Runtime + packages (`100+ MiB`) |
+| **Original Published M5 Max** (`CMS-HCC V28 1M`, `orig_c_simd`) | `20.56 ms` (`1.00×`) | `29.49 ms` (`1.43×`; live M5 Max `27.39 / 19.30 ms = 1.419×`, non-speculative ternary load + 220 spills) | `34.46 ms` (`1.68×`) | `229.76 ms` NumPy vec (`11.2×`) / `3,933 ms` row (`191×`) |
+| **Verified M5 Max Fair-C Re-Audit** (`CMS-HCC V28 1M`, `RECLASSIFIED_PARITY`) | `19.30 ms` (`1.00×`) | **`18.33 ms` (`0.950×`, fair-C wins; BIT-EXACT `0.00e+00` parity)** | — | — |
+| **Current Live Apple M4 Fair-C** (`CMS-HCC V28 1M`; MEPS `1.00×`, HRRP `1.01×`) | `22.66 ms` (`1.00×`) | **`21.94 ms` (`0.97×`, fair-C wins; BIT-EXACT `0.00e+00` parity)** | `38.32 ms` (`1.69×`) | `248.69 ms` NumPy vec (`11.0×`) / `4,028 ms` row (`177.7×`) |
+| **Binary Footprint & Imports** | **`16,637 B`**, `135` NEON ops (`108` arith/bit + `27` `eor.16b`), **`0` libc/libm imports** | `50,656 B` (`clang`/LLVM; same backend as `rustc`) | `33,968 B` (`libm`) | Runtime + packages (`100+ MiB`) |
 | **Portability, Safety & Multi-Core** | macOS Apple Silicon only; manual ABI/register/bounds audit; single-core | Cross-platform (`arm64`/`x86_64`), memory-safe in Rust, trivial `rayon`/`pthread` | Cross-platform; compiler-checked | Cross-platform; rapid prototyping |
 
-*Cross-suite context (66 dual-audited Apple Silicon repos, `n = 62` algorithm-matched NEON-C baselines):* median raw ARM64+NEON vs. matched LLVM NEON-C is **`1.005×`** (IQR `[0.925×, 1.113×]`, geomean `1.025×`; `9` clear wins `>= 1.20×`, `10` modest wins `1.10×–1.19×`, `23` ties `0.95×–1.09×`, `20` LLVM wins `< 0.95×`). Across the program, **85%–95% of the speedup over Python/Stata/SciPy comes from leaving interpreted runtimes, redesigning algorithms, and writing explicit 128-bit NEON vectorization** — all of which Rust or C captures with full portability; pure raw ARM64 machine code pays off selectively in tight register-pressure, bitmask, or branchless sequential microkernels.
+*Cross-suite context (66 dual-audited Apple Silicon repos, `n = 62` algorithm-matched NEON-C baselines):* original published ratios showed a `1.005×` median (`1.025×` geomean, `9` clear wins `>= 1.20×`), but live Track 5 fair-C re-audit of all `9` `ARM64_CLEAR_WIN` repos on Apple M5 Max reclassified **`0 / 9`** as surviving clear wins (`RECLASSIFIED_PARITY`, fair C winning `7 / 10` audited repos), moving the 62-repo suite to **`0.990×` median**, **`0.9573×` geomean**, **IQR `[0.910×, 1.030×]`**, `0` clear wins `>= 1.20×`, `10` modest wins `1.10×–1.19×`, `28` ties `0.95×–1.09×`, and `24` LLVM wins `< 0.95×`. Across the program, **nearly 100% of the compute speedup over Python/Stata/SciPy comes from leaving interpreted runtimes, redesigning algorithms, and writing clean 128-bit NEON vectorization** — all of which Rust or C captures with full portability and zero assembly maintenance cost.
 
 ---
 

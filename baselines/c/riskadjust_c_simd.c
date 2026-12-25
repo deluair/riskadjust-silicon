@@ -8,8 +8,9 @@
  *     outer-product microkernel (vfmaq_laneq_f64), and NEON .2d 2-stratum post-reduction.
  *   - Mode 2: Official CMS-HCC V28 v3 CC223 conditional clearing rule, 128-bit init->final
  *     hierarchy suppression, NEON 128-bit popcount (vcntq_u8 + vaddvq_u8), 2-profile
- *     interleaved NEON .2d 4-accumulator byte-LUT scoring, branchless flag/count LUTs,
- *     and split fast-skip disease/disabled interactions.
+ *     interleaved NEON .2d 4-accumulator byte-LUT scoring in an isolated restrict hot
+ *     kernel (stepped LUT pointers), branchless flag/count LUTs, and split fast-skip
+ *     disease/disabled interactions with hoisted unconditional coefficient loads (fcsel).
  *   - Identical pre-timer workspace allocation + symmetric page pre-touch, timer boundaries,
  *     0x7FF finiteness guards (no NaN variance clamping), inode-alias check, and exit codes 0..7.
  */
@@ -42,13 +43,34 @@ enum ExitCode {
 
 typedef struct {
     uint64_t m1_lo, m1_hi, m2_lo, m2_hi;
-    int j;
+    uint64_t j;
 } NodisInter;
 
 typedef struct {
     uint64_t m2_lo, m2_hi;
-    int j;
+    uint64_t j;
 } DisInter;
+
+typedef struct {
+    const uint64_t * __restrict profiles;
+    const double * __restrict coefs;
+    const uint64_t * __restrict sup;
+    const double * __restrict byte_lut;
+    const double * __restrict flag_lut;
+    const double * __restrict cnt_lut;
+    double * __restrict scores;
+    uint64_t * __restrict seg_counts;
+    double * __restrict seg_sums;
+    double * __restrict seg_sq_sums;
+    const NodisInter * __restrict nodis_tbl;
+    const DisInter * __restrict dis_tbl;
+    uint64_t parent_lo, parent_hi;
+    uint64_t nodis_any_lo, nodis_any_hi;
+    uint64_t dis_any_lo, dis_any_hi;
+    uint32_t n_profiles;
+    int n_nodis;
+    int n_dis;
+} V28Ctx;
 
 static inline uint64_t read_cntfrq(void) {
 #if defined(__aarch64__)
@@ -648,7 +670,7 @@ static int run_mode1_riskstd(const uint8_t *in_buf, size_t in_len,
     return rc;
 }
 
-static inline uint32_t neon_popcnt128(uint64_t lo, uint64_t hi) {
+static __attribute__((always_inline)) inline uint32_t neon_popcnt128(uint64_t lo, uint64_t hi) {
 #if defined(__aarch64__)
     uint64x2_t v = {lo, hi};
     return (uint32_t)vaddvq_u8(vcntq_u8(vreinterpretq_u8_u64(v)));
@@ -657,10 +679,10 @@ static inline uint32_t neon_popcnt128(uint64_t lo, uint64_t hi) {
 #endif
 }
 
-static inline void apply_v28_recode_and_hier(
+static __attribute__((always_inline)) inline void apply_v28_recode_and_hier(
     uint64_t rlo, uint64_t rhi,
     uint64_t parent_lo, uint64_t parent_hi,
-    const uint64_t *sup,
+    const uint64_t * __restrict sup,
     uint64_t *out_hlo, uint64_t *out_hhi
 ) {
     /* Official CMS-HCC V28 v3 CC223 conditional clearing rule (transform.py:103-114) */
@@ -687,29 +709,224 @@ static inline void apply_v28_recode_and_hier(
     *out_hhi = hhi;
 }
 
-static inline double score_interactions_split(
-    uint64_t hlo, uint64_t hhi, uint64_t disabl,
-    const double *c_inter,
+static __attribute__((always_inline)) inline double add_interactions_split(
+    double sc, uint64_t hlo, uint64_t hhi, uint64_t disabl,
+    const double * __restrict ci,
     uint64_t nodis_any_lo, uint64_t nodis_any_hi,
-    const NodisInter *nodis_tbl, int n_nodis,
+    const NodisInter * __restrict nodis_tbl, int n_nodis,
     uint64_t dis_any_lo, uint64_t dis_any_hi,
-    const DisInter *dis_tbl, int n_dis
+    const DisInter * __restrict dis_tbl, int n_dis
 ) {
-    double add = 0.0;
     if ((hlo & nodis_any_lo) | (hhi & nodis_any_hi)) {
+        double add = 0.0;
         for (int idx = 0; idx < n_nodis; idx++) {
             uint64_t v2 = (hlo & nodis_tbl[idx].m2_lo) | (hhi & nodis_tbl[idx].m2_hi);
             uint64_t v1 = (hlo & nodis_tbl[idx].m1_lo) | (hhi & nodis_tbl[idx].m1_hi);
-            add += (v1 && v2) ? c_inter[nodis_tbl[idx].j] : 0.0;
+            /* Unconditional load before ternary allows Clang to emit branchless fcsel */
+            double cv = ci[nodis_tbl[idx].j];
+            add += (v1 && v2) ? cv : 0.0;
         }
+        sc += add;
     }
     if (disabl && ((hlo & dis_any_lo) | (hhi & dis_any_hi))) {
+        double add = 0.0;
         for (int idx = 0; idx < n_dis; idx++) {
             uint64_t v2 = (hlo & dis_tbl[idx].m2_lo) | (hhi & dis_tbl[idx].m2_hi);
-            add += v2 ? c_inter[dis_tbl[idx].j] : 0.0;
+            double cv = ci[dis_tbl[idx].j];
+            add += v2 ? cv : 0.0;
         }
+        sc += add;
     }
-    return add;
+    return sc;
+}
+
+static __attribute__((noinline)) void score_v28_hot_neon(
+    const V28Ctx * __restrict ctx,
+    uint64_t * __restrict out_total_sup,
+    uint64_t * __restrict out_total_act
+) {
+    const uint64_t * __restrict profiles = ctx->profiles;
+    const double * __restrict coefs = ctx->coefs;
+    const uint64_t * __restrict sup = ctx->sup;
+    const double * __restrict byte_lut = ctx->byte_lut;
+    const double * __restrict flag_lut = ctx->flag_lut;
+    const double * __restrict cnt_lut = ctx->cnt_lut;
+    double * __restrict scores = ctx->scores;
+    uint64_t * __restrict seg_counts = ctx->seg_counts;
+    double * __restrict seg_sums = ctx->seg_sums;
+    double * __restrict seg_sq_sums = ctx->seg_sq_sums;
+    const NodisInter * __restrict nodis_tbl = ctx->nodis_tbl;
+    const DisInter * __restrict dis_tbl = ctx->dis_tbl;
+    const uint64_t parent_lo = ctx->parent_lo;
+    const uint64_t parent_hi = ctx->parent_hi;
+    const uint64_t nodis_any_lo = ctx->nodis_any_lo;
+    const uint64_t nodis_any_hi = ctx->nodis_any_hi;
+    const uint64_t dis_any_lo = ctx->dis_any_lo;
+    const uint64_t dis_any_hi = ctx->dis_any_hi;
+    const uint32_t n_profiles = ctx->n_profiles;
+    const int n_nodis = ctx->n_nodis;
+    const int n_dis = ctx->n_dis;
+
+    uint64_t total_sup = 0, total_act = 0;
+    uint32_t i = 0;
+
+    /* 2-profile interleaved NEON .2d scoring matching dist/riskadjust_arm64 */
+    for (; i + 1 < n_profiles; i += 2) {
+        const uint64_t *p = profiles + (size_t)i * 3;
+        uint64_t rlo_a = p[0];
+        uint64_t rhi_a = p[1];
+        uint64_t meta_a = p[2];
+        uint64_t rlo_b = p[3];
+        uint64_t rhi_b = p[4];
+        uint64_t meta_b = p[5];
+
+        uint32_t raw_sum = neon_popcnt128(rlo_a, rhi_a) + neon_popcnt128(rlo_b, rhi_b);
+
+        uint64_t hlo_a, hhi_a, hlo_b, hhi_b;
+        apply_v28_recode_and_hier(rlo_a, rhi_a, parent_lo, parent_hi, sup, &hlo_a, &hhi_a);
+        apply_v28_recode_and_hier(rlo_b, rhi_b, parent_lo, parent_hi, sup, &hlo_b, &hhi_b);
+
+        uint32_t act_a = neon_popcnt128(hlo_a, hhi_a);
+        uint32_t act_b = neon_popcnt128(hlo_b, hhi_b);
+        uint32_t act_sum = act_a + act_b;
+        total_act += (uint64_t)act_sum;
+        total_sup += (uint64_t)(raw_sum - act_sum);
+
+        uint32_t seg_a = (uint32_t)(meta_a & 7ULL);
+        uint32_t seg_b = (uint32_t)(meta_b & 7ULL);
+        const double *c_a = coefs + (size_t)seg_a * 164;
+        const double *c_b = coefs + (size_t)seg_b * 164;
+        const double *lut_a = byte_lut + (size_t)seg_a * (15 * 256);
+        const double *lut_b = byte_lut + (size_t)seg_b * (15 * 256);
+
+        uint32_t cc_a = act_a > 10 ? 10 : act_a;
+        uint32_t cc_b = act_b > 10 ? 10 : act_b;
+
+#if defined(__aarch64__)
+        float64x2_t v0 = {c_a[(meta_a >> 3) & 31ULL], c_b[(meta_b >> 3) & 31ULL]};
+        float64x2_t v1 = {flag_lut[seg_a * 16 + ((meta_a >> 8) & 15ULL)],
+                          flag_lut[seg_b * 16 + ((meta_b >> 8) & 15ULL)]};
+        float64x2_t v2 = {cnt_lut[seg_a * 16 + cc_a], cnt_lut[seg_b * 16 + cc_b]};
+        float64x2_t v3 = vdupq_n_f64(0.0);
+
+        #define ACC_BYTE_STEP(VA, VB, SH, VACC) do { \
+            float64x2_t _t = {lut_a[((VA) >> (SH)) & 0xFFULL], \
+                              lut_b[((VB) >> (SH)) & 0xFFULL]}; \
+            lut_a += 256; \
+            lut_b += 256; \
+            (VACC) = vaddq_f64((VACC), _t); \
+        } while (0)
+
+        ACC_BYTE_STEP(hlo_a, hlo_b, 0,  v0);
+        ACC_BYTE_STEP(hlo_a, hlo_b, 8,  v1);
+        ACC_BYTE_STEP(hlo_a, hlo_b, 16, v2);
+        ACC_BYTE_STEP(hlo_a, hlo_b, 24, v3);
+        ACC_BYTE_STEP(hlo_a, hlo_b, 32, v0);
+        ACC_BYTE_STEP(hlo_a, hlo_b, 40, v1);
+        ACC_BYTE_STEP(hlo_a, hlo_b, 48, v2);
+        ACC_BYTE_STEP(hlo_a, hlo_b, 56, v3);
+        ACC_BYTE_STEP(hhi_a, hhi_b, 0,  v0);
+        ACC_BYTE_STEP(hhi_a, hhi_b, 8,  v1);
+        ACC_BYTE_STEP(hhi_a, hhi_b, 16, v2);
+        ACC_BYTE_STEP(hhi_a, hhi_b, 24, v3);
+        ACC_BYTE_STEP(hhi_a, hhi_b, 32, v0);
+        ACC_BYTE_STEP(hhi_a, hhi_b, 40, v1);
+        {
+            float64x2_t _t = {lut_a[(hhi_a >> 48) & 0xFFULL],
+                              lut_b[(hhi_b >> 48) & 0xFFULL]};
+            v2 = vaddq_f64(v2, _t);
+        }
+        #undef ACC_BYTE_STEP
+
+        float64x2_t vsum = vaddq_f64(vaddq_f64(v0, v1), vaddq_f64(v2, v3));
+        double sc_a = vgetq_lane_f64(vsum, 0);
+        double sc_b = vgetq_lane_f64(vsum, 1);
+#else
+        double sc_a = c_a[(meta_a >> 3) & 31ULL] + flag_lut[seg_a * 16 + ((meta_a >> 8) & 15ULL)] + cnt_lut[seg_a * 16 + cc_a];
+        double sc_b = c_b[(meta_b >> 3) & 31ULL] + flag_lut[seg_b * 16 + ((meta_b >> 8) & 15ULL)] + cnt_lut[seg_b * 16 + cc_b];
+        for (int j = 0; j < 8; j++) {
+            sc_a += lut_a[(hlo_a >> (j * 8)) & 0xFFULL];
+            sc_b += lut_b[(hlo_b >> (j * 8)) & 0xFFULL];
+            lut_a += 256;
+            lut_b += 256;
+        }
+        for (int j = 0; j < 7; j++) {
+            sc_a += lut_a[(hhi_a >> (j * 8)) & 0xFFULL];
+            sc_b += lut_b[(hhi_b >> (j * 8)) & 0xFFULL];
+            lut_a += 256;
+            lut_b += 256;
+        }
+#endif
+
+        sc_a = add_interactions_split(
+            sc_a, hlo_a, hhi_a, (meta_a >> 12) & 1ULL, c_a + 153,
+            nodis_any_lo, nodis_any_hi, nodis_tbl, n_nodis,
+            dis_any_lo, dis_any_hi, dis_tbl, n_dis
+        );
+        sc_b = add_interactions_split(
+            sc_b, hlo_b, hhi_b, (meta_b >> 12) & 1ULL, c_b + 153,
+            nodis_any_lo, nodis_any_hi, nodis_tbl, n_nodis,
+            dis_any_lo, dis_any_hi, dis_tbl, n_dis
+        );
+
+#if defined(__aarch64__)
+        float64x2_t vout = {sc_a, sc_b};
+        vst1q_f64(scores + i, vout);
+#else
+        scores[i] = sc_a;
+        scores[i + 1] = sc_b;
+#endif
+        seg_counts[seg_a] += 1;
+        seg_sums[seg_a] += sc_a;
+        seg_sq_sums[seg_a] += sc_a * sc_a;
+        seg_counts[seg_b] += 1;
+        seg_sums[seg_b] += sc_b;
+        seg_sq_sums[seg_b] += sc_b * sc_b;
+    }
+
+    /* Odd tail profile */
+    if (i < n_profiles) {
+        const uint64_t *p = profiles + (size_t)i * 3;
+        uint64_t rlo = p[0];
+        uint64_t rhi = p[1];
+        uint64_t meta = p[2];
+
+        uint32_t raw_cnt = neon_popcnt128(rlo, rhi);
+        uint64_t hlo, hhi;
+        apply_v28_recode_and_hier(rlo, rhi, parent_lo, parent_hi, sup, &hlo, &hhi);
+        uint32_t act_cnt = neon_popcnt128(hlo, hhi);
+        total_act += act_cnt;
+        total_sup += (raw_cnt - act_cnt);
+
+        uint32_t seg = (uint32_t)(meta & 7ULL);
+        const double *c = coefs + (size_t)seg * 164;
+        const double *lut = byte_lut + (size_t)seg * (15 * 256);
+        uint32_t cc = act_cnt > 10 ? 10 : act_cnt;
+
+        double sc = c[(meta >> 3) & 31ULL]
+                  + flag_lut[seg * 16 + ((meta >> 8) & 15ULL)]
+                  + cnt_lut[seg * 16 + cc];
+        for (int j = 0; j < 8; j++) {
+            sc += lut[(hlo >> (j * 8)) & 0xFFULL];
+            lut += 256;
+        }
+        for (int j = 0; j < 7; j++) {
+            sc += lut[(hhi >> (j * 8)) & 0xFFULL];
+            lut += 256;
+        }
+        sc = add_interactions_split(
+            sc, hlo, hhi, (meta >> 12) & 1ULL, c + 153,
+            nodis_any_lo, nodis_any_hi, nodis_tbl, n_nodis,
+            dis_any_lo, dis_any_hi, dis_tbl, n_dis
+        );
+        scores[i] = sc;
+        seg_counts[seg] += 1;
+        seg_sums[seg] += sc;
+        seg_sq_sums[seg] += sc * sc;
+    }
+
+    *out_total_sup = total_sup;
+    *out_total_act = total_act;
 }
 
 static int run_mode2_v28(const uint8_t *in_buf, size_t in_len,
@@ -793,11 +1010,11 @@ static int run_mode2_v28(const uint8_t *in_buf, size_t in_len,
         uint64_t m1_lo = imasks[j * 4 + 0], m1_hi = imasks[j * 4 + 1];
         uint64_t m2_lo = imasks[j * 4 + 2], m2_hi = imasks[j * 4 + 3];
         if (iflags[j] == 0) {
-            nodis_tbl[n_nodis++] = (NodisInter){m1_lo, m1_hi, m2_lo, m2_hi, j};
+            nodis_tbl[n_nodis++] = (NodisInter){m1_lo, m1_hi, m2_lo, m2_hi, (uint64_t)j};
             nodis_any_lo |= m2_lo;
             nodis_any_hi |= m2_hi;
         } else {
-            dis_tbl[n_dis++] = (DisInter){m2_lo, m2_hi, j};
+            dis_tbl[n_dis++] = (DisInter){m2_lo, m2_hi, (uint64_t)j};
             dis_any_lo |= m2_lo;
             dis_any_hi |= m2_hi;
         }
@@ -834,143 +1051,30 @@ static int run_mode2_v28(const uint8_t *in_buf, size_t in_len,
     }
 
     uint64_t total_sup = 0, total_act = 0;
-    uint32_t i = 0;
-
-    /* 2-profile interleaved NEON .2d scoring matching dist/riskadjust_arm64 */
-    for (; i + 1 < n_profiles; i += 2) {
-        uint64_t rlo_a = profiles[(size_t)i * 3 + 0];
-        uint64_t rhi_a = profiles[(size_t)i * 3 + 1];
-        uint64_t meta_a = profiles[(size_t)i * 3 + 2];
-        uint64_t rlo_b = profiles[(size_t)(i + 1) * 3 + 0];
-        uint64_t rhi_b = profiles[(size_t)(i + 1) * 3 + 1];
-        uint64_t meta_b = profiles[(size_t)(i + 1) * 3 + 2];
-
-        uint32_t raw_sum = neon_popcnt128(rlo_a, rhi_a) + neon_popcnt128(rlo_b, rhi_b);
-
-        uint64_t hlo_a, hhi_a, hlo_b, hhi_b;
-        apply_v28_recode_and_hier(rlo_a, rhi_a, parent_lo, parent_hi, sup, &hlo_a, &hhi_a);
-        apply_v28_recode_and_hier(rlo_b, rhi_b, parent_lo, parent_hi, sup, &hlo_b, &hhi_b);
-
-        uint32_t act_a = neon_popcnt128(hlo_a, hhi_a);
-        uint32_t act_b = neon_popcnt128(hlo_b, hhi_b);
-        total_act += (uint64_t)(act_a + act_b);
-        total_sup += (uint64_t)(raw_sum - act_a - act_b);
-
-        uint32_t seg_a = (uint32_t)(meta_a & 7ULL);
-        uint32_t seg_b = (uint32_t)(meta_b & 7ULL);
-        const double *c_a = coefs + (size_t)seg_a * 164;
-        const double *c_b = coefs + (size_t)seg_b * 164;
-        const double *lut_a = byte_lut + (size_t)seg_a * (15 * 256);
-        const double *lut_b = byte_lut + (size_t)seg_b * (15 * 256);
-
-        uint32_t cc_a = act_a > 10 ? 10 : act_a;
-        uint32_t cc_b = act_b > 10 ? 10 : act_b;
-
-#if defined(__aarch64__)
-        float64x2_t v0 = {c_a[(meta_a >> 3) & 31ULL], c_b[(meta_b >> 3) & 31ULL]};
-        float64x2_t v1 = {flag_lut[seg_a * 16 + ((meta_a >> 8) & 15ULL)],
-                          flag_lut[seg_b * 16 + ((meta_b >> 8) & 15ULL)]};
-        float64x2_t v2 = {cnt_lut[seg_a * 16 + cc_a], cnt_lut[seg_b * 16 + cc_b]};
-        float64x2_t v3 = vdupq_n_f64(0.0);
-
-        #define ACC_BYTE(J, VA, VB, SH, VACC) do { \
-            float64x2_t _t = {lut_a[(J) * 256 + (((VA) >> (SH)) & 0xFFULL)], \
-                              lut_b[(J) * 256 + (((VB) >> (SH)) & 0xFFULL)]}; \
-            (VACC) = vaddq_f64((VACC), _t); \
-        } while (0)
-
-        ACC_BYTE(0,  hlo_a, hlo_b, 0,  v0);
-        ACC_BYTE(1,  hlo_a, hlo_b, 8,  v1);
-        ACC_BYTE(2,  hlo_a, hlo_b, 16, v2);
-        ACC_BYTE(3,  hlo_a, hlo_b, 24, v3);
-        ACC_BYTE(4,  hlo_a, hlo_b, 32, v0);
-        ACC_BYTE(5,  hlo_a, hlo_b, 40, v1);
-        ACC_BYTE(6,  hlo_a, hlo_b, 48, v2);
-        ACC_BYTE(7,  hlo_a, hlo_b, 56, v3);
-        ACC_BYTE(8,  hhi_a, hhi_b, 0,  v0);
-        ACC_BYTE(9,  hhi_a, hhi_b, 8,  v1);
-        ACC_BYTE(10, hhi_a, hhi_b, 16, v2);
-        ACC_BYTE(11, hhi_a, hhi_b, 24, v3);
-        ACC_BYTE(12, hhi_a, hhi_b, 32, v0);
-        ACC_BYTE(13, hhi_a, hhi_b, 40, v1);
-        ACC_BYTE(14, hhi_a, hhi_b, 48, v2);
-        #undef ACC_BYTE
-
-        float64x2_t vsum = vaddq_f64(vaddq_f64(v0, v1), vaddq_f64(v2, v3));
-        double sc_a = vgetq_lane_f64(vsum, 0);
-        double sc_b = vgetq_lane_f64(vsum, 1);
-#else
-        double sc_a = c_a[(meta_a >> 3) & 31ULL] + flag_lut[seg_a * 16 + ((meta_a >> 8) & 15ULL)] + cnt_lut[seg_a * 16 + cc_a];
-        double sc_b = c_b[(meta_b >> 3) & 31ULL] + flag_lut[seg_b * 16 + ((meta_b >> 8) & 15ULL)] + cnt_lut[seg_b * 16 + cc_b];
-        for (int j = 0; j < 8; j++) {
-            sc_a += lut_a[j * 256 + ((hlo_a >> (j * 8)) & 0xFFULL)];
-            sc_b += lut_b[j * 256 + ((hlo_b >> (j * 8)) & 0xFFULL)];
-        }
-        for (int j = 0; j < 7; j++) {
-            sc_a += lut_a[(8 + j) * 256 + ((hhi_a >> (j * 8)) & 0xFFULL)];
-            sc_b += lut_b[(8 + j) * 256 + ((hhi_b >> (j * 8)) & 0xFFULL)];
-        }
-#endif
-
-        sc_a += score_interactions_split(
-            hlo_a, hhi_a, (meta_a >> 12) & 1ULL, c_a + 153,
-            nodis_any_lo, nodis_any_hi, nodis_tbl, n_nodis,
-            dis_any_lo, dis_any_hi, dis_tbl, n_dis
-        );
-        sc_b += score_interactions_split(
-            hlo_b, hhi_b, (meta_b >> 12) & 1ULL, c_b + 153,
-            nodis_any_lo, nodis_any_hi, nodis_tbl, n_nodis,
-            dis_any_lo, dis_any_hi, dis_tbl, n_dis
-        );
-
-#if defined(__aarch64__)
-        float64x2_t vout = {sc_a, sc_b};
-        vst1q_f64(scores + i, vout);
-#else
-        scores[i] = sc_a;
-        scores[i + 1] = sc_b;
-#endif
-        seg_counts[seg_a] += 1;
-        seg_sums[seg_a] += sc_a;
-        seg_sq_sums[seg_a] += sc_a * sc_a;
-        seg_counts[seg_b] += 1;
-        seg_sums[seg_b] += sc_b;
-        seg_sq_sums[seg_b] += sc_b * sc_b;
-    }
-
-    /* Odd tail profile */
-    if (i < n_profiles) {
-        uint64_t rlo = profiles[(size_t)i * 3 + 0];
-        uint64_t rhi = profiles[(size_t)i * 3 + 1];
-        uint64_t meta = profiles[(size_t)i * 3 + 2];
-
-        uint32_t raw_cnt = neon_popcnt128(rlo, rhi);
-        uint64_t hlo, hhi;
-        apply_v28_recode_and_hier(rlo, rhi, parent_lo, parent_hi, sup, &hlo, &hhi);
-        uint32_t act_cnt = neon_popcnt128(hlo, hhi);
-        total_act += act_cnt;
-        total_sup += (raw_cnt - act_cnt);
-
-        uint32_t seg = (uint32_t)(meta & 7ULL);
-        const double *c = coefs + (size_t)seg * 164;
-        const double *lut = byte_lut + (size_t)seg * (15 * 256);
-        uint32_t cc = act_cnt > 10 ? 10 : act_cnt;
-
-        double sc = c[(meta >> 3) & 31ULL]
-                  + flag_lut[seg * 16 + ((meta >> 8) & 15ULL)]
-                  + cnt_lut[seg * 16 + cc];
-        for (int j = 0; j < 8; j++) sc += lut[j * 256 + ((hlo >> (j * 8)) & 0xFFULL)];
-        for (int j = 0; j < 7; j++) sc += lut[(8 + j) * 256 + ((hhi >> (j * 8)) & 0xFFULL)];
-        sc += score_interactions_split(
-            hlo, hhi, (meta >> 12) & 1ULL, c + 153,
-            nodis_any_lo, nodis_any_hi, nodis_tbl, n_nodis,
-            dis_any_lo, dis_any_hi, dis_tbl, n_dis
-        );
-        scores[i] = sc;
-        seg_counts[seg] += 1;
-        seg_sums[seg] += sc;
-        seg_sq_sums[seg] += sc * sc;
-    }
+    V28Ctx ctx = {
+        .profiles = profiles,
+        .coefs = coefs,
+        .sup = sup,
+        .byte_lut = byte_lut,
+        .flag_lut = flag_lut,
+        .cnt_lut = cnt_lut,
+        .scores = scores,
+        .seg_counts = seg_counts,
+        .seg_sums = seg_sums,
+        .seg_sq_sums = seg_sq_sums,
+        .nodis_tbl = nodis_tbl,
+        .dis_tbl = dis_tbl,
+        .parent_lo = parent_lo,
+        .parent_hi = parent_hi,
+        .nodis_any_lo = nodis_any_lo,
+        .nodis_any_hi = nodis_any_hi,
+        .dis_any_lo = dis_any_lo,
+        .dis_any_hi = dis_any_hi,
+        .n_profiles = n_profiles,
+        .n_nodis = n_nodis,
+        .n_dis = n_dis,
+    };
+    score_v28_hot_neon(&ctx, &total_sup, &total_act);
 
     uint64_t t_comp1 = read_cntvct();
     uint64_t comp_ticks = t_comp1 - t_comp0;
